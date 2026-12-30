@@ -225,6 +225,10 @@
       return (v || "").trim().toLowerCase().replace(/[^a-z0-9_]/g, "");
     }
 
+    function wait(ms) {
+      return new Promise((r) => setTimeout(r, ms));
+    }
+
     // === Экран входа / регистрации ===
     function AuthScreen({ initialNotice }) {
       const [mode, setMode] = useState("login");
@@ -261,9 +265,13 @@
           return setError("Пароль должен быть минимум 6 символов");
         }
         setLoading(true);
+        let createdCred = null;
+
         try {
           if (mode === "register") {
             if (!nick.trim()) { setLoading(false); return setError("Введите отображаемое имя"); }
+
+            // Проверяем, свободен ли юзернейм (в базе или в Firebase Auth)
             const unameSnap = await db.ref("usernames/" + cleanUsername).once("value");
             if (unameSnap.exists()) {
               setLoading(false);
@@ -271,9 +279,13 @@
             }
 
             const authEmail = `${cleanUsername}@pulse.app`;
-            const cred = await auth.createUserWithEmailAndPassword(authEmail, password);
-            const uid = cred.user.uid;
-            await cred.user.updateProfile({ displayName: nick.trim() });
+            createdCred = await auth.createUserWithEmailAndPassword(authEmail, password);
+            const uid = createdCred.user.uid;
+            await createdCred.user.updateProfile({ displayName: nick.trim() });
+
+            // Принудительно обновляем токен и даём RTDB время на синхронизацию
+            await createdCred.user.getIdToken(true);
+            await wait(500);
 
             await db.ref("usernames/" + cleanUsername).set({ uid, authEmail });
             await db.ref("users/" + uid).set({
@@ -295,17 +307,35 @@
               authEmail = unameSnap.val().authEmail;
             }
             const cred = await auth.signInWithEmailAndPassword(authEmail, password);
+            await cred.user.getIdToken(true);
+            await wait(300);
             await db.ref("users/" + cred.user.uid).update({
               online: true,
               lastSeen: Date.now()
             });
           }
         } catch (err) {
-          const code = err.code || "";
-          if (code.includes("email-already-in-use")) setError("Этот логин уже занят");
-          else if (code.includes("invalid-credential") || code.includes("wrong-password") || code.includes("user-not-found")) setError("Неверный логин или пароль");
-          else if (code.includes("operation-not-allowed")) setError("Включите Email/Password в Firebase Console → Authentication → Sign-in method");
-          else setError(err.message || "Ошибка входа");
+          const code = err.code || err.message || "";
+          if (code.includes("email-already-in-use")) {
+            setError("Этот @username уже занят (аккаунт уже создан). Попробуйте войти или выберите другой логин.");
+          } else if (code.includes("invalid-credential") || code.includes("wrong-password") || code.includes("user-not-found")) {
+            setError("Неверный логин или пароль");
+          } else if (code.includes("operation-not-allowed")) {
+            setError("Включите Email/Password в Firebase Console → Authentication → Sign-in method");
+          } else {
+            setError("Ошибка: " + code);
+          }
+
+          // Если аккаунт в Auth создался, но запись в БД сорвалась — удаляем «недоделанный» Auth-аккаунт
+          if (createdCred && createdCred.user) {
+            try {
+              const checkUser = await db.ref("users/" + createdCred.user.uid).once("value");
+              if (!checkUser.exists()) {
+                await db.ref("usernames/" + cleanUsername).remove().catch(() => {});
+                await createdCred.user.delete();
+              }
+            } catch {}
+          }
         } finally {
           setLoading(false);
         }
@@ -438,7 +468,7 @@
       const [usersMap, setUsersMap] = useState({});
       const [chatsMap, setChatsMap] = useState({});
       const [activeChatId, setActiveChatId] = useState(null);
-      const [folder, setFolder] = useState("all"); // all | dm | group
+      const [folder, setFolder] = useState("all");
       const [search, setSearch] = useState("");
       const [messages, setMessages] = useState([]);
       const [text, setText] = useState("");
@@ -448,9 +478,8 @@
       const [showRightPanel, setShowRightPanel] = useState(true);
       const [toasts, setToasts] = useState([]);
 
-      // Модалки
       const [showNewChat, setShowNewChat] = useState(false);
-      const [newChatTab, setNewChatTab] = useState("dm"); // dm | group
+      const [newChatTab, setNewChatTab] = useState("dm");
       const [newChatSearch, setNewChatSearch] = useState("");
       const [groupName, setGroupName] = useState("");
       const [groupDesc, setGroupDesc] = useState("");
@@ -483,7 +512,6 @@
       currentUserRef.current = currentUser;
       usersMapRef.current = usersMap;
 
-      // Применение темы
       useEffect(() => {
         localStorage.setItem("pulse_theme", theme);
         const mq = window.matchMedia("(prefers-color-scheme: dark)");
@@ -498,7 +526,6 @@
         }
       }, [theme]);
 
-      // Auth listener с очисткой старых/анонимных сессий
       useEffect(() => {
         const unsub = auth.onAuthStateChanged(async (user) => {
           if (!user) {
@@ -543,7 +570,6 @@
         return () => unsub();
       }, []);
 
-      // Подписки на users и chats
       useEffect(() => {
         if (!currentUser) return;
 
@@ -603,7 +629,6 @@
         document.title = (unreadTotal ? `(${unreadTotal}) ` : "") + "Pulse";
       }, [unreadTotal]);
 
-      // Подписка на сообщения активного чата
       useEffect(() => {
         if (!activeChatId) {
           setMessages([]);
@@ -623,7 +648,6 @@
         messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
       }, [messages.length, activeChatId]);
 
-      // Отметка прочитанности
       useEffect(() => {
         if (!activeChatId || !currentUser || !messages.length) return;
         const updates = {};
@@ -861,7 +885,6 @@
         }
       }
 
-      // Сохранение профиля + смена @username с проверкой уникальности
       async function saveProfile() {
         if (!currentUser || profileSaving) return;
         const newUsername = cleanUsernameFn(profileUsername);
@@ -880,7 +903,6 @@
               return alert(`Юзернейм @${newUsername} уже занят! Выберите другой.`);
             }
             const authEmail = currentUser.authEmail || `${oldUsername}@pulse.app`;
-            // Освобождаем старый и занимаем новый
             if (oldUsername) {
               await db.ref("usernames/" + oldUsername).remove();
             }
@@ -944,7 +966,6 @@
 
       return (
         <div className="h-[100dvh] w-full flex flex-col bg-white dark:bg-tg-darkBg overflow-hidden">
-          {/* Тосты */}
           <div className="fixed top-4 right-4 z-[100] flex flex-col gap-2 max-w-xs w-full pointer-events-none">
             {toasts.map((t) => (
               <div
@@ -964,9 +985,7 @@
           </div>
 
           <div className="flex-1 flex min-h-0">
-            {/* 1. Левая колонка */}
             <div className={`${activeChatId ? "hidden lg:flex" : "flex"} w-full lg:w-[380px] xl:w-[410px] flex-shrink-0 bg-[#F4F4F5] dark:bg-tg-darkBg border-r border-zinc-200 dark:border-tg-darkBorder min-h-0`}>
-              {/* Панель папок */}
               <aside className="w-16 flex-shrink-0 bg-[#ECECEE] dark:bg-tg-darkChat border-r border-zinc-200/80 dark:border-tg-darkBorder flex flex-col items-center py-3 gap-2">
                 <button
                   onClick={() => setFolder("all")}
@@ -1024,7 +1043,6 @@
                 </div>
               </aside>
 
-              {/* Список чатов */}
               <div className="flex-1 flex flex-col min-w-0">
                 <div className="px-4 pt-4 pb-3 flex items-center justify-between gap-2">
                   <div className="flex items-center gap-2.5 min-w-0 cursor-pointer" onClick={() => { setProfileUsername(currentUser.username || ""); setShowProfileModal(true); }}>
@@ -1118,7 +1136,6 @@
               </div>
             </div>
 
-            {/* 2. Центральная панель */}
             <div className={`${activeChatId ? "flex" : "hidden lg:flex"} flex-1 flex-col min-w-0 bg-white dark:bg-tg-darkChat relative`}>
               {!activeChat ? (
                 <div className="flex-1 flex flex-col items-center justify-center text-zinc-400 gap-3 p-6">
@@ -1236,7 +1253,6 @@
                     </div>
                   )}
 
-                  {/* Сообщения */}
                   <div className="flex-1 overflow-y-auto px-3 sm:px-6 py-4 chat-wallpaper space-y-2.5">
                     {filteredMessages.length === 0 && (
                       <div className="text-center text-zinc-400 text-sm py-10">
@@ -1308,7 +1324,6 @@
                                 </div>
                               </div>
 
-                              {/* Кнопка меню сообщения (доступна на мобильных и ПК) */}
                               <button
                                 onClick={() => setMsgActionsId(msgActionsId === m.id ? null : m.id)}
                                 className={`absolute -top-2 ${isMe ? "-left-7" : "-right-7"} w-7 h-7 rounded-full bg-white dark:bg-tg-darkBg border border-zinc-200 dark:border-zinc-700 text-zinc-500 flex items-center justify-center shadow-sm opacity-80 hover:opacity-100`}
@@ -1359,7 +1374,6 @@
                     <div ref={messagesEndRef} />
                   </div>
 
-                  {/* Подвал чата */}
                   <div className="border-t border-zinc-200 dark:border-tg-darkBorder bg-white dark:bg-tg-darkBg px-3 sm:px-4 py-2.5 flex-shrink-0">
                     {(replyingTo || editingMsg) && (
                       <div className="mb-2 px-3 py-2 rounded-xl bg-zinc-50 dark:bg-tg-darkBubble border-l-4 border-tg-blue flex items-center justify-between gap-2 text-xs">
@@ -1435,7 +1449,6 @@
               )}
             </div>
 
-            {/* 3. Правая панель */}
             {activeChat && showRightPanel && (
               <aside className="hidden xl:flex w-[320px] flex-shrink-0 border-l border-zinc-200 dark:border-tg-darkBorder bg-white dark:bg-tg-darkBg flex-col overflow-y-auto">
                 <div className="p-5 flex flex-col items-center text-center border-b border-zinc-100 dark:border-tg-darkBorder">
@@ -1534,7 +1547,6 @@
             )}
           </div>
 
-          {/* Модалка: Новый чат / Группа */}
           {showNewChat && (
             <div className="fixed inset-0 bg-black/40 z-50 flex items-center justify-center p-4">
               <div className="w-full max-w-md bg-white dark:bg-tg-darkBg rounded-2xl soft-shadow overflow-hidden flex flex-col max-h-[85dvh] animate-pop border border-zinc-200 dark:border-tg-darkBubble">
@@ -1639,7 +1651,6 @@
             </div>
           )}
 
-          {/* Модалка: Настройки профиля и темы */}
           {showProfileModal && (
             <div className="fixed inset-0 bg-black/45 z-50 flex items-center justify-center p-4">
               <div className="w-full max-w-md bg-white dark:bg-tg-darkBg rounded-2xl soft-shadow p-5 animate-pop border border-zinc-200 dark:border-tg-darkBubble max-h-[90dvh] overflow-y-auto">
@@ -1705,7 +1716,6 @@
                     />
                   </div>
 
-                  {/* Выбор темы */}
                   <div className="pt-2 border-t border-zinc-100 dark:border-tg-darkBorder">
                     <label className="block text-xs font-medium text-zinc-500 dark:text-zinc-400 mb-2">Оформление</label>
                     <div className="grid grid-cols-3 gap-2">
@@ -1751,7 +1761,6 @@
             </div>
           )}
 
-          {/* Модалка: Участники группы */}
           {showMembersModal && activeChat?.type === "group" && (
             <div className="fixed inset-0 bg-black/45 z-50 flex items-center justify-center p-4">
               <div className="w-full max-w-md bg-white dark:bg-tg-darkBg rounded-2xl soft-shadow max-h-[85dvh] flex flex-col overflow-hidden animate-pop border border-zinc-200 dark:border-tg-darkBubble">
