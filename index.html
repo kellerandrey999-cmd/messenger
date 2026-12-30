@@ -3,362 +3,49 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1" />
-  <title>Messenger Beta</title>
+  <title>Messenger</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', 'system-ui', 'sans-serif'] },
+          colors: { accent: '#3B82F6' }
+        }
+      }
+    };
+  </script>
+  <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+  <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
   <style>
-    * { box-sizing: border-box; }
-    body {
-      margin: 0;
-      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
-      background: #0b1120;
-      color: #e2e8f0;
-      display: flex;
-      flex-direction: column;
-      height: 100dvh;
-      overflow: hidden;
-    }
-    button { cursor: pointer; font: inherit; }
-    input, button {
-      padding: 10px 12px;
-      border-radius: 10px;
-      border: 1px solid #334155;
-      background: #0f172a;
-      color: #e2e8f0;
-      outline: none;
-    }
-    input:focus { border-color: #3b82f6; }
-    .btn-primary {
-      background: #2563eb;
-      border-color: #2563eb;
-      color: #fff;
-      font-weight: 600;
-    }
-    .btn-danger {
-      background: #dc2626;
-      border-color: #dc2626;
-      color: #fff;
-    }
-    .btn-sm { padding: 6px 10px; font-size: 13px; border-radius: 8px; }
-    .btn-ghost {
-      background: transparent;
-      border: 1px solid #334155;
-      color: #cbd5e1;
-    }
-
-    header {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      padding: 10px 12px;
-      background: #111827;
-      border-bottom: 1px solid #1e293b;
-      min-height: 56px;
-    }
-    .header-left { display: flex; align-items: center; gap: 8px; min-width: 0; }
-    .header-title {
-      font-weight: 700;
-      font-size: 16px;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-    .nick-btn {
-      font-size: 12px;
-      padding: 6px 10px;
-      background: #1e293b;
-      border: 1px solid #334155;
-      border-radius: 999px;
-      color: #93c5fd;
-      max-width: 130px;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-
-    main { flex: 1; display: flex; flex-direction: column; overflow: hidden; position: relative; }
-
-    #list-view { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
-    .tabs {
-      display: flex;
-      gap: 6px;
-      padding: 10px 12px;
-      background: #0f172a;
-      border-bottom: 1px solid #1e293b;
-    }
-    .tab {
-      flex: 1;
-      text-align: center;
-      padding: 8px;
-      border-radius: 10px;
-      background: #1e293b;
-      color: #94a3b8;
-      border: none;
-      font-size: 14px;
-      font-weight: 600;
-    }
-    .tab.active { background: #2563eb; color: #fff; }
-    .list-actions {
-      padding: 10px 12px;
-      display: flex;
-      gap: 8px;
-    }
-    .list-actions input { flex: 1; min-width: 0; }
-    .scroll-list {
-      flex: 1;
-      overflow-y: auto;
-      padding: 0 12px 12px;
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-    }
-    .card {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      padding: 12px;
-      background: #111827;
-      border: 1px solid #1e293b;
-      border-radius: 12px;
-      cursor: pointer;
-    }
-    .card:active { background: #1e293b; }
-    .avatar {
-      width: 40px;
-      height: 40px;
-      border-radius: 50%;
-      background: #2563eb;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-weight: 700;
-      color: #fff;
-      flex-shrink: 0;
-    }
-    .avatar.grp { background: #7c3aed; }
-    .card-info { flex: 1; min-width: 0; }
-    .card-title {
-      font-weight: 600;
-      font-size: 15px;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-    .card-sub {
-      font-size: 12px;
-      color: #94a3b8;
-      margin-top: 2px;
-    }
-    .empty { color: #64748b; text-align: center; padding: 24px 12px; font-size: 14px; }
-
-    #chat-view { flex: 1; display: none; flex-direction: column; overflow: hidden; }
-    #chat-view.active { display: flex; }
-    .chat-subbar {
-      padding: 6px 12px;
-      background: #0f172a;
-      border-bottom: 1px solid #1e293b;
-      font-size: 12px;
-      color: #94a3b8;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 8px;
-    }
-    #messages {
-      flex: 1;
-      overflow-y: auto;
-      padding: 12px;
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-    }
-    .msg {
-      max-width: 85%;
-      padding: 8px 10px;
-      border-radius: 14px;
-      background: #1e293b;
-      align-self: flex-start;
-    }
-    .msg.me { background: #1d4ed8; align-self: flex-end; }
-    .meta {
-      font-size: 11px;
-      color: #94a3b8;
-      margin-bottom: 3px;
-      display: flex;
-      gap: 6px;
-    }
-    .text { white-space: pre-wrap; word-break: break-word; font-size: 15px; }
-    form#form {
-      display: flex;
-      gap: 8px;
-      padding: 10px 12px;
-      background: #111827;
-      border-top: 1px solid #1e293b;
-    }
-    form#form input { flex: 1; min-width: 0; }
-
-    .modal-backdrop {
-      position: fixed;
-      inset: 0;
-      background: rgba(0, 0, 0, 0.7);
-      display: none;
-      align-items: center;
-      justify-content: center;
-      padding: 16px;
-      z-index: 50;
-    }
-    .modal-backdrop.open { display: flex; }
-    .modal {
-      width: 100%;
-      max-width: 420px;
-      max-height: 85dvh;
-      background: #111827;
-      border: 1px solid #334155;
-      border-radius: 16px;
-      display: flex;
-      flex-direction: column;
-      overflow: hidden;
-    }
-    .modal-head {
-      padding: 14px 16px;
-      border-bottom: 1px solid #1e293b;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      font-weight: 700;
-    }
-    .modal-body {
-      padding: 14px 16px;
-      overflow-y: auto;
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-    }
-    .modal-foot {
-      padding: 12px 16px;
-      border-top: 1px solid #1e293b;
-      display: flex;
-      justify-content: flex-end;
-      gap: 8px;
-    }
-    .checkbox-row {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      padding: 8px;
-      background: #0f172a;
-      border-radius: 10px;
-      border: 1px solid #1e293b;
-    }
-    .checkbox-row input[type="checkbox"] {
-      width: 18px;
-      height: 18px;
-      padding: 0;
-      accent-color: #2563eb;
-    }
-    .member-row {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      padding: 8px;
-      background: #0f172a;
-      border-radius: 10px;
-      border: 1px solid #1e293b;
-      font-size: 14px;
-    }
-    .badge {
-      font-size: 11px;
-      background: #7c3aed;
-      color: #fff;
-      padding: 2px 6px;
-      border-radius: 999px;
-      margin-left: 6px;
-    }
+    * { -webkit-tap-highlight-color: transparent; }
+    body { margin: 0; font-family: 'Inter', sans-serif; background: #fff; color: #111827; }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    .soft-shadow { box-shadow: 0 4px 20px -2px rgba(0,0,0,0.06); }
+    @keyframes pop { from { transform: scale(.95); opacity: 0 } to { transform: scale(1); opacity: 1 } }
+    .animate-pop { animation: pop .16s ease-out; }
   </style>
 </head>
 <body>
-  <header>
-    <div class="header-left">
-      <button id="back-btn" class="btn-ghost btn-sm" style="display:none;">←</button>
-      <div id="header-title" class="header-title">Messenger</div>
-    </div>
-    <div style="display:flex; gap:6px; align-items:center;">
-      <button id="group-info-btn" class="btn-ghost btn-sm" style="display:none;">Участники</button>
-      <button id="change-nick-btn" class="nick-btn" title="Сменить ник">...</button>
-    </div>
-  </header>
+  <div id="root"></div>
 
-  <main>
-    <div id="list-view">
-      <div class="tabs">
-        <button class="tab active" data-tab="chats">Мои чаты</button>
-        <button class="tab" data-tab="people">Люди (1-на-1)</button>
-      </div>
-      <div class="list-actions">
-        <button id="create-group-btn" class="btn-primary" style="flex:1;">+ Создать группу</button>
-      </div>
-      <div id="chats-list" class="scroll-list"></div>
-      <div id="people-list" class="scroll-list" style="display:none;"></div>
-    </div>
-
-    <div id="chat-view">
-      <div class="chat-subbar">
-        <span id="chat-type-label"></span>
-        <span id="chat-role-label"></span>
-      </div>
-      <div id="messages"></div>
-      <form id="form">
-        <input id="text" placeholder="Сообщение..." autocomplete="off" />
-        <button class="btn-primary">Отправить</button>
-      </form>
-    </div>
-  </main>
-
-  <div id="nick-modal" class="modal-backdrop">
-    <div class="modal">
-      <div class="modal-head">Введите ваш ник</div>
-      <div class="modal-body">
-        <input id="nick-input" placeholder="Например: Андрей" maxlength="25" />
-        <div style="font-size:12px; color:#94a3b8;">Ник будет виден другим пользователям в чатах.</div>
-      </div>
-      <div class="modal-foot">
-        <button id="nick-save" class="btn-primary">Продолжить</button>
-      </div>
-    </div>
-  </div>
-
-  <div id="create-group-modal" class="modal-backdrop">
-    <div class="modal">
-      <div class="modal-head">Новая группа</div>
-      <div class="modal-body">
-        <input id="new-group-name" placeholder="Название группы" maxlength="40" />
-        <div style="font-size:13px; color:#94a3b8; margin-top:4px;">Выберите участников (вы станете админом):</div>
-        <div id="new-group-users" style="display:flex; flex-direction:column; gap:6px;"></div>
-      </div>
-      <div class="modal-foot">
-        <button id="cancel-group" class="btn-ghost">Отмена</button>
-        <button id="confirm-group" class="btn-primary">Создать</button>
-      </div>
-    </div>
-  </div>
-
-  <div id="members-modal" class="modal-backdrop">
-    <div class="modal">
-      <div class="modal-head">
-        <span id="members-modal-title">Участники</span>
-        <button id="close-members" class="btn-ghost btn-sm">✕</button>
-      </div>
-      <div class="modal-body" id="members-modal-body"></div>
-      <div class="modal-foot" id="members-modal-foot"></div>
-    </div>
-  </div>
-
-  <script type="module">
+  <script type="text/babel" data-type="module" data-presets="env,react">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
-    import { getAuth, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
     import {
-      getDatabase, ref, push, onChildAdded, onValue, set, update, remove, query, limitToLast, get
+      getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword,
+      signOut, onAuthStateChanged, updateProfile
+    } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
+    import {
+      getDatabase, ref, set, get, update, remove, push, onValue,
+      onDisconnect
     } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-database.js";
+
+    const { useState, useEffect, useRef, useMemo, useCallback } = React;
 
     const firebaseConfig = {
       apiKey: "AIzaSyCt5CnRFKR8dBCz1AGbbGoL1aLfk6tzylQ",
@@ -375,481 +62,1670 @@
     const auth = getAuth(app);
     const db = getDatabase(app);
 
-    const backBtn = document.getElementById("back-btn");
-    const headerTitle = document.getElementById("header-title");
-    const groupInfoBtn = document.getElementById("group-info-btn");
-    const changeNickBtn = document.getElementById("change-nick-btn");
-    const listView = document.getElementById("list-view");
-    const chatView = document.getElementById("chat-view");
-    const chatsListEl = document.getElementById("chats-list");
-    const peopleListEl = document.getElementById("people-list");
-    const messagesEl = document.getElementById("messages");
-    const form = document.getElementById("form");
-    const textInput = document.getElementById("text");
-    const chatTypeLabel = document.getElementById("chat-type-label");
-    const chatRoleLabel = document.getElementById("chat-role-label");
+    // Lucide-style SVG icons
+    const ICONS = {
+      send: <><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></>,
+      paperclip: <path d="m21.44 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l8.57-8.57A4 4 0 1 1 18 8.84l-8.59 8.57a2 2 0 0 1-2.83-2.83l8.49-8.48"/>,
+      smile: <><circle cx="12" cy="12" r="10"/><path d="M8 14s1.5 2 4 2 4-2 4-2"/><line x1="9" x2="9.01" y1="9" y2="9"/><line x1="15" x2="15.01" y1="9" y2="9"/></>,
+      search: <><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></>,
+      phone: <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/>,
+      video: <><path d="m22 8-6 4 6 4V8Z"/><rect width="14" height="12" x="2" y="6" rx="2" ry="2"/></>,
+      more: <><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/></>,
+      users: <><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></>,
+      user: <><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></>,
+      message: <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>,
+      settings: <><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></>,
+      plus: <><path d="M5 12h14"/><path d="M12 5v14"/></>,
+      x: <><path d="M18 6 6 18"/><path d="m6 6 12 12"/></>,
+      check: <path d="M20 6 9 17l-5-5"/>,
+      checkCheck: <><path d="M18 6 7 17l-5-5"/><path d="m22 10-7.5 7.5L13 16"/></>,
+      reply: <><polyline points="9 17 4 12 9 7"/><path d="M20 18v-2a4 4 0 0 0-4-4H4"/></>,
+      edit: <><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></>,
+      trash: <><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></>,
+      logout: <><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" x2="9" y1="12" y2="12"/></>,
+      bell: <><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></>,
+      back: <path d="m15 18-6-6 6-6"/>,
+      image: <><rect width="18" height="18" x="3" y="3" rx="2" ry="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/></>,
+      crown: <><path d="m2 4 3 12h14l3-12-6 7-4-7-4 7-6-7zm3 16h14"/></>,
+      info: <><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></>,
+      userPlus: <><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><line x1="19" x2="19" y1="8" y2="14"/><line x1="22" x2="16" y1="11" y2="11"/></>,
+      copy: <><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></>
+    };
 
-    const nickModal = document.getElementById("nick-modal");
-    const nickInput = document.getElementById("nick-input");
-    const nickSave = document.getElementById("nick-save");
-
-    const createGroupModal = document.getElementById("create-group-modal");
-    const newGroupName = document.getElementById("new-group-name");
-    const newGroupUsers = document.getElementById("new-group-users");
-    const cancelGroup = document.getElementById("cancel-group");
-    const confirmGroup = document.getElementById("confirm-group");
-
-    const membersModal = document.getElementById("members-modal");
-    const membersModalTitle = document.getElementById("members-modal-title");
-    const membersModalBody = document.getElementById("members-modal-body");
-    const membersModalFoot = document.getElementById("members-modal-foot");
-    const closeMembers = document.getElementById("close-members");
-
-    let currentUser = null;
-    let nick = localStorage.getItem("nick") || "";
-    let usersMap = {};
-    let chatsMap = {};
-    let activeChatId = null;
-    let unsubMessages = null;
-    let unsubChatMeta = null;
-    let currentTab = "chats";
-
-    function esc(s) {
-      return String(s || "").replace(/[&<>"']/g, (m) => ({
-        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
-      }[m]));
+    function Icon({ name, size = 20, className = "" }) {
+      return (
+        <svg
+          xmlns="http://www.w3.org/2000/svg"
+          width={size}
+          height={size}
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          className={className}
+        >
+          {ICONS[name] || null}
+        </svg>
+      );
     }
 
-    function getNick(uid) {
-      return usersMap[uid]?.nick || "Пользователь";
+    const AVATAR_COLORS = [
+      "from-blue-500 to-indigo-500",
+      "from-violet-500 to-purple-500",
+      "from-emerald-500 to-teal-500",
+      "from-rose-500 to-pink-500",
+      "from-amber-500 to-orange-500",
+      "from-cyan-500 to-sky-500"
+    ];
+
+    function colorFor(str) {
+      let h = 0;
+      for (let i = 0; i < (str || "").length; i++) h = (h * 31 + str.charCodeAt(i)) >>> 0;
+      return AVATAR_COLORS[h % AVATAR_COLORS.length];
     }
 
-    function chatTitle(chat) {
-      if (chat.type === "group") return chat.name || "Группа";
-      const otherUid = Object.keys(chat.members || {}).find((id) => id !== currentUser.uid);
-      return otherUid ? getNick(otherUid) : "Личный чат";
-    }
+    function Avatar({ user, name, size = "md", group = false }) {
+      const s = size === "sm" ? "w-9 h-9 text-sm" : size === "lg" ? "w-20 h-20 text-2xl" : size === "xl" ? "w-28 h-28 text-4xl" : "w-12 h-12 text-base";
+      const label = (name || user?.nick || user?.username || "?").trim();
+      const initial = label[0]?.toUpperCase() || "?";
+      const avatarUrl = user?.avatarUrl;
 
-    onAuthStateChanged(auth, async (user) => {
-      if (!user) {
-        signInAnonymously(auth).catch((e) => alert("Ошибка входа: " + e.message));
-        return;
+      if (avatarUrl) {
+        return (
+          <img
+            src={avatarUrl}
+            alt={label}
+            className={`${s} rounded-full object-cover flex-shrink-0 border border-zinc-200`}
+            onError={(e) => { e.currentTarget.style.display = "none"; }}
+          />
+        );
       }
-      currentUser = user;
-      changeNickBtn.textContent = nick || "Ввести ник";
 
-      if (!nick) {
-        nickInput.value = "";
-        nickModal.classList.add("open");
-        nickInput.focus();
-      } else {
-        await saveUserProfile();
-        startApp();
-      }
-    });
+      return (
+        <div className={`${s} rounded-full flex-shrink-0 flex items-center justify-center font-bold text-white bg-gradient-to-br ${group ? "from-indigo-500 to-violet-600" : colorFor(label)}`}>
+          {initial}
+        </div>
+      );
+    }
 
-    async function saveUserProfile() {
-      if (!currentUser || !nick.trim()) return;
-      await set(ref(db, "users/" + currentUser.uid), {
-        uid: currentUser.uid,
-        nick: nick.trim()
+    function formatTime(ts) {
+      if (!ts) return "";
+      return new Date(ts).toLocaleTimeString("ru-RU", { hour: "2-digit", minute: "2-digit" });
+    }
+
+    function formatDateLabel(ts) {
+      const d = new Date(ts);
+      const now = new Date();
+      const today = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+      const that = new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+      const diff = (today - that) / 86400000;
+      if (diff === 0) return "Сегодня";
+      if (diff === 1) return "Вчера";
+      return d.toLocaleDateString("ru-RU", { day: "2-digit", month: "2-digit", year: "numeric" });
+    }
+
+    function lastSeenText(user) {
+      if (!user) return "был(а) недавно";
+      if (user.online) return "онлайн";
+      if (!user.lastSeen) return "был(а) недавно";
+      const diffMin = Math.floor((Date.now() - user.lastSeen) / 60000);
+      if (diffMin < 1) return "был(а) только что";
+      if (diffMin < 60) return `был(а) ${diffMin} мин назад`;
+      const diffH = Math.floor(diffMin / 60);
+      if (diffH < 24) return `был(а) ${diffH} ч назад`;
+      return `был(а) ${new Date(user.lastSeen).toLocaleDateString("ru-RU")}`;
+    }
+
+    const EMOJIS = ["😀","😃","😄","😁","😆","😅","😂","🤣","😊","😍","😘","😎","🤔","🙃","😉","😇","🥳","😭","😡","👍","👎","👏","🙏","🔥","❤️","💙","💯","🎉","✅","❌","👀","🤝","🚀","✨","💬"];
+
+    function compressImage(file, maxSize = 900) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = (e) => {
+          const img = new Image();
+          img.onload = () => {
+            let { width, height } = img;
+            if (width > maxSize || height > maxSize) {
+              if (width > height) { height = Math.round(height * maxSize / width); width = maxSize; }
+              else { width = Math.round(width * maxSize / height); height = maxSize; }
+            }
+            const canvas = document.createElement("canvas");
+            canvas.width = width;
+            canvas.height = height;
+            const ctx = canvas.getContext("2d");
+            ctx.drawImage(img, 0, 0, width, height);
+            resolve(canvas.toDataURL("image/jpeg", 0.78));
+          };
+          img.onerror = reject;
+          img.src = e.target.result;
+        };
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
       });
     }
 
-    nickSave.addEventListener("click", async () => {
-      const val = nickInput.value.trim();
-      if (!val) return alert("Введите ник");
-      nick = val;
-      localStorage.setItem("nick", nick);
-      changeNickBtn.textContent = nick;
-      await saveUserProfile();
-      nickModal.classList.remove("open");
-      startApp();
-    });
+    // === Экран входа / регистрации ===
+    function AuthScreen() {
+      const [mode, setMode] = useState("login");
+      const [username, setUsername] = useState("");
+      const [password, setPassword] = useState("");
+      const [nick, setNick] = useState("");
+      const [bio, setBio] = useState("");
+      const [avatarUrl, setAvatarUrl] = useState("");
+      const [loading, setLoading] = useState(false);
+      const [error, setError] = useState("");
 
-    changeNickBtn.addEventListener("click", () => {
-      nickInput.value = nick;
-      nickModal.classList.add("open");
-      nickInput.focus();
-    });
+      const cleanUsername = username.trim().toLowerCase().replace(/[^a-z0-9_]/g, "");
 
-    function startApp() {
-      onValue(ref(db, "users"), (snap) => {
-        usersMap = snap.val() || {};
-        renderPeople();
-        renderChats();
-        if (activeChatId && chatsMap[activeChatId]) {
-          updateChatHeader(chatsMap[activeChatId]);
+      async function handleSubmit(e) {
+        e.preventDefault();
+        setError("");
+        if (cleanUsername.length < 3 || cleanUsername.length > 24) {
+          return setError("Логин должен быть от 3 до 24 символов (a-z, 0-9, _)");
         }
-      });
+        if (password.length < 6) {
+          return setError("Пароль должен быть минимум 6 символов");
+        }
+        setLoading(true);
+        try {
+          const email = `${cleanUsername}@messenger.app`;
 
-      onValue(ref(db, "chats"), (snap) => {
-        chatsMap = snap.val() || {};
-        renderChats();
-        if (activeChatId) {
-          const chat = chatsMap[activeChatId];
-          if (!chat) {
-            closeChat();
+          if (mode === "register") {
+            if (!nick.trim()) { setLoading(false); return setError("Введите отображаемое имя (ник)"); }
+            const unameSnap = await get(ref(db, "usernames/" + cleanUsername));
+            if (unameSnap.exists()) {
+              setLoading(false);
+              return setError("Этот логин уже занят. Выберите другой.");
+            }
+            const cred = await createUserWithEmailAndPassword(auth, email, password);
+            const uid = cred.user.uid;
+            await updateProfile(cred.user, { displayName: nick.trim() });
+            await set(ref(db, "usernames/" + cleanUsername), uid);
+            await set(ref(db, "users/" + uid), {
+              uid,
+              username: cleanUsername,
+              nick: nick.trim().slice(0, 32),
+              bio: bio.trim().slice(0, 150),
+              avatarUrl: avatarUrl.trim(),
+              online: true,
+              lastSeen: Date.now(),
+              createdAt: Date.now()
+            });
           } else {
-            updateChatHeader(chat);
+            const cred = await signInWithEmailAndPassword(auth, email, password);
+            await update(ref(db, "users/" + cred.user.uid), {
+              online: true,
+              lastSeen: Date.now()
+            });
           }
+        } catch (err) {
+          const code = err.code || "";
+          if (code.includes("email-already-in-use")) setError("Этот логин уже занят");
+          else if (code.includes("invalid-credential") || code.includes("wrong-password") || code.includes("user-not-found")) setError("Неверный логин или пароль");
+          else if (code.includes("operation-not-allowed")) setError("Включите Email/Password в Firebase Console → Authentication → Sign-in method");
+          else setError(err.message || "Ошибка входа");
+        } finally {
+          setLoading(false);
         }
-      });
-    }
-
-    document.querySelectorAll(".tab").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        document.querySelectorAll(".tab").forEach((b) => b.classList.remove("active"));
-        btn.classList.add("active");
-        currentTab = btn.dataset.tab;
-        chatsListEl.style.display = currentTab === "chats" ? "flex" : "none";
-        peopleListEl.style.display = currentTab === "people" ? "flex" : "none";
-      });
-    });
-
-    function renderChats() {
-      const items = Object.entries(chatsMap)
-        .filter(([id, chat]) => chat && chat.members && chat.members[currentUser.uid])
-        .sort((a, b) => (b[1].createdAt || 0) - (a[1].createdAt || 0));
-
-      if (!items.length) {
-        chatsListEl.innerHTML = `<div class="empty">Пока нет чатов.<br>Откройте вкладку «Люди (1-на-1)» или создайте группу.</div>`;
-        return;
       }
 
-      chatsListEl.innerHTML = "";
-      items.forEach(([id, chat]) => {
-        const isGroup = chat.type === "group";
-        const count = Object.keys(chat.members).length;
-        const title = chatTitle(chat);
-        const sub = isGroup ? `Группа · ${count} чел.` : "Личный чат 1-на-1";
+      return (
+        <div className="min-h-screen w-full flex items-center justify-center bg-gradient-to-br from-zinc-100 via-blue-50 to-indigo-100 p-4">
+          <div className="w-full max-w-md bg-white rounded-3xl soft-shadow border border-zinc-100 p-6 sm:p-8 animate-pop">
+            <div className="flex items-center gap-3 mb-6">
+              <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-blue-500 to-indigo-600 text-white flex items-center justify-center shadow-md">
+                <Icon name="message" size={24} />
+              </div>
+              <div>
+                <h1 className="text-xl font-extrabold text-zinc-900 tracking-tight">Messenger</h1>
+                <p className="text-xs text-zinc-500">Быстрый и удобный веб-мессенджер</p>
+              </div>
+            </div>
 
-        const el = document.createElement("div");
-        el.className = "card";
-        el.innerHTML = `
-          <div class="avatar ${isGroup ? "grp" : ""}">${esc(title[0] || "?")}</div>
-          <div class="card-info">
-            <div class="card-title">${esc(title)}</div>
-            <div class="card-sub">${esc(sub)}</div>
+            <div className="flex bg-zinc-100 p-1 rounded-xl mb-5">
+              <button
+                type="button"
+                onClick={() => { setMode("login"); setError(""); }}
+                className={`flex-1 py-2 text-sm font-semibold rounded-lg transition ${mode === "login" ? "bg-white text-zinc-900 shadow-sm" : "text-zinc-500"}`}
+              >
+                Вход
+              </button>
+              <button
+                type="button"
+                onClick={() => { setMode("register"); setError(""); }}
+                className={`flex-1 py-2 text-sm font-semibold rounded-lg transition ${mode === "register" ? "bg-white text-zinc-900 shadow-sm" : "text-zinc-500"}`}
+              >
+                Регистрация
+              </button>
+            </div>
+
+            <form onSubmit={handleSubmit} className="flex flex-col gap-3.5">
+              <div>
+                <label className="block text-xs font-medium text-zinc-600 mb-1">Логин (уникальный @username)</label>
+                <div className="relative">
+                  <span className="absolute left-3 top-1/2 -translate-y-1/2 text-zinc-400 text-sm">@</span>
+                  <input
+                    value={username}
+                    onChange={(e) => setUsername(e.target.value)}
+                    placeholder="andrey_999"
+                    className="w-full pl-7 pr-3 py-2.5 rounded-xl border border-zinc-200 focus:border-blue-500 focus:ring-2 focus:ring-blue-100 outline-none text-sm"
+                    autoCapitalize="none"
+                    autoCorrect="off"
+                  />
+                </div>
+              </div>
+
+              {mode === "register" && (
+                <>
+                  <div>
+                    <label className="block text-xs font-medium text-zinc-600 mb-1">Отображаемое имя (ник, может повторяться)</label>
+                    <input
+                      value={nick}
+                      onChange={(e) => setNick(e.target.value)}
+                      placeholder="Андрей"
+                      maxLength={32}
+                      className="w-full px-3 py-2.5 rounded-xl border border-zinc-200 focus:border-blue-500 focus:ring-2 focus:ring-blue-100 outline-none text-sm"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-medium text-zinc-600 mb-1">О себе (необязательно)</label>
+                    <input
+                      value={bio}
+                      onChange={(e) => setBio(e.target.value)}
+                      placeholder="Люблю технологии и кофе"
+                      maxLength={150}
+                      className="w-full px-3 py-2.5 rounded-xl border border-zinc-200 focus:border-blue-500 focus:ring-2 focus:ring-blue-100 outline-none text-sm"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-medium text-zinc-600 mb-1">Ссылка на аватар (необязательно)</label>
+                    <input
+                      value={avatarUrl}
+                      onChange={(e) => setAvatarUrl(e.target.value)}
+                      placeholder="https://..."
+                      className="w-full px-3 py-2.5 rounded-xl border border-zinc-200 focus:border-blue-500 focus:ring-2 focus:ring-blue-100 outline-none text-sm"
+                    />
+                  </div>
+                </>
+              )}
+
+              <div>
+                <label className="block text-xs font-medium text-zinc-600 mb-1">Пароль</label>
+                <input
+                  type="password"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder="Минимум 6 символов"
+                  className="w-full px-3 py-2.5 rounded-xl border border-zinc-200 focus:border-blue-500 focus:ring-2 focus:ring-blue-100 outline-none text-sm"
+                />
+              </div>
+
+              {error && (
+                <div className="text-xs text-red-600 bg-red-50 border border-red-100 rounded-xl px-3 py-2">
+                  {error}
+                </div>
+              )}
+
+              <button
+                type="submit"
+                disabled={loading}
+                className="mt-1 w-full py-3 rounded-xl bg-[#3B82F6] hover:bg-blue-600 active:scale-[0.99] text-white font-semibold text-sm shadow-md shadow-blue-200 transition disabled:opacity-60"
+              >
+                {loading ? "Подождите..." : mode === "login" ? "Войти в аккаунт" : "Создать аккаунт"}
+              </button>
+            </form>
           </div>
-        `;
-        el.addEventListener("click", () => openChat(id));
-        chatsListEl.appendChild(el);
-      });
+        </div>
+      );
     }
 
-    function renderPeople() {
-      const others = Object.values(usersMap).filter((u) => u.uid !== currentUser.uid);
-      if (!others.length) {
-        peopleListEl.innerHTML = `<div class="empty">Пока нет других пользователей.<br>Попросите друга открыть ссылку и ввести ник.</div>`;
-        return;
+    // === Основное приложение ===
+    function App() {
+      const [authReady, setAuthReady] = useState(false);
+      const [currentUser, setCurrentUser] = useState(null);
+      const [usersMap, setUsersMap] = useState({});
+      const [chatsMap, setChatsMap] = useState({});
+      const [activeChatId, setActiveChatId] = useState(null);
+      const [folder, setFolder] = useState("all"); // all | dm | group | settings
+      const [search, setSearch] = useState("");
+      const [messages, setMessages] = useState([]);
+      const [text, setText] = useState("");
+      const [replyingTo, setReplyingTo] = useState(null);
+      const [editingMsg, setEditingMsg] = useState(null);
+      const [showEmoji, setShowEmoji] = useState(false);
+      const [showRightPanel, setShowRightPanel] = useState(true);
+      const [toasts, setToasts] = useState([]);
+
+      // Модалки
+      const [showNewChat, setShowNewChat] = useState(false);
+      const [newChatTab, setNewChatTab] = useState("dm"); // dm | group
+      const [newChatSearch, setNewChatSearch] = useState("");
+      const [groupName, setGroupName] = useState("");
+      const [selectedGroupUsers, setSelectedGroupUsers] = useState({});
+
+      const [showProfileModal, setShowProfileModal] = useState(false);
+      const [profileNick, setProfileNick] = useState("");
+      const [profileBio, setProfileBio] = useState("");
+      const [profileAvatar, setProfileAvatar] = useState("");
+
+      const [showMembersModal, setShowMembersModal] = useState(false);
+      const [showChatMenu, setShowChatMenu] = useState(false);
+      const [msgActionsId, setMsgActionsId] = useState(null);
+      const [lightbox, setLightbox] = useState(null);
+      const [chatSearch, setChatSearch] = useState("");
+      const [showChatSearch, setShowChatSearch] = useState(false);
+
+      const messagesEndRef = useRef(null);
+      const fileInputRef = useRef(null);
+      const markedReadRef = useRef(new Set());
+      const prevChatsRef = useRef({});
+      const activeChatIdRef = useRef(null);
+      const currentUserRef = useRef(null);
+
+      activeChatIdRef.current = activeChatId;
+      currentUserRef.current = currentUser;
+
+      // Auth listener
+      useEffect(() => {
+        const unsub = onAuthStateChanged(auth, async (user) => {
+          if (!user) {
+            setCurrentUser(null);
+            setAuthReady(true);
+            return;
+          }
+          try {
+            const snap = await get(ref(db, "users/" + user.uid));
+            let profile = snap.val();
+            if (!profile) {
+              // fallback если старый анонимный пользователь
+              profile = {
+                uid: user.uid,
+                username: "user" + user.uid.slice(0, 5),
+                nick: user.displayName || "Пользователь",
+                bio: "",
+                avatarUrl: "",
+                online: true,
+                lastSeen: Date.now()
+              };
+              await set(ref(db, "users/" + user.uid), profile);
+            } else {
+              await update(ref(db, "users/" + user.uid), { online: true, lastSeen: Date.now() });
+            }
+
+            // Онлайн / офлайн
+            const onlineRef = ref(db, `users/${user.uid}/online`);
+            const lastSeenRef = ref(db, `users/${user.uid}/lastSeen`);
+            onDisconnect(onlineRef).set(false);
+            onDisconnect(lastSeenRef).set(Date.now());
+
+            setCurrentUser(profile);
+            setProfileNick(profile.nick || "");
+            setProfileBio(profile.bio || "");
+            setProfileAvatar(profile.avatarUrl || "");
+          } catch (e) {
+            console.error(e);
+          } finally {
+            setAuthReady(true);
+          }
+        });
+        return () => unsub();
+      }, []);
+
+      // Подписки на users и chats
+      useEffect(() => {
+        if (!currentUser) return;
+
+        const unsubUsers = onValue(ref(db, "users"), (snap) => {
+          setUsersMap(snap.val() || {});
+        });
+
+        const unsubChats = onValue(ref(db, "chats"), (snap) => {
+          const val = snap.val() || {};
+          const prev = prevChatsRef.current;
+
+          // Проверка новых сообщений для уведомлений
+          if (currentUserRef.current) {
+            const myUid = currentUserRef.current.uid;
+            Object.entries(val).forEach(([cid, chat]) => {
+              if (!chat?.members?.[myUid]) return;
+              const msgs = chat.messages || {};
+              const prevMsgs = prev?.[cid]?.messages || {};
+              Object.entries(msgs).forEach(([mid, m]) => {
+                if (!prevMsgs[mid] && m.uid !== myUid && cid !== activeChatIdRef.current) {
+                  const sender = usersMap[m.uid]?.nick || m.name || "Новый пользователь";
+                  const title = chat.type === "group" ? (chat.name || "Группа") : sender;
+                  const body = m.image ? "📷 Фото" : (m.text || "");
+                  addToast(title, body, cid);
+                  if (typeof Notification !== "undefined" && Notification.permission === "granted" && document.hidden) {
+                    try { new Notification(title, { body }); } catch {}
+                  }
+                }
+              });
+            });
+          }
+
+          prevChatsRef.current = val;
+          setChatsMap(val);
+        });
+
+        return () => { unsubUsers(); unsubChats(); };
+      }, [currentUser]);
+
+      // Счётчик непрочитанных в title
+      const unreadTotal = useMemo(() => {
+        if (!currentUser) return 0;
+        let total = 0;
+        Object.values(chatsMap).forEach((chat) => {
+          if (!chat?.members?.[currentUser.uid]) return;
+          Object.values(chat.messages || {}).forEach((m) => {
+            if (m.uid !== currentUser.uid && !m.readBy?.[currentUser.uid]) total++;
+          });
+        });
+        return total;
+      }, [chatsMap, currentUser]);
+
+      useEffect(() => {
+        document.title = (unreadTotal ? `(${unreadTotal}) ` : "") + "Messenger";
+      }, [unreadTotal]);
+
+      // Подписка на сообщения активного чата
+      useEffect(() => {
+        if (!activeChatId) {
+          setMessages([]);
+          return;
+        }
+        markedReadRef.current = new Set();
+        const unsub = onValue(ref(db, `chats/${activeChatId}/messages`), (snap) => {
+          const val = snap.val() || {};
+          const arr = Object.entries(val).map(([id, m]) => ({ id, ...m })).sort((a, b) => (a.ts || 0) - (b.ts || 0));
+          setMessages(arr);
+        });
+        return () => unsub();
+      }, [activeChatId]);
+
+      // Скролл вниз
+      useEffect(() => {
+        messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
+      }, [messages.length, activeChatId]);
+
+      // Отметка прочитанности
+      useEffect(() => {
+        if (!activeChatId || !currentUser || !messages.length) return;
+        const updates = {};
+        messages.forEach((m) => {
+          if (m.uid !== currentUser.uid && !m.readBy?.[currentUser.uid] && !markedReadRef.current.has(m.id)) {
+            markedReadRef.current.add(m.id);
+            updates[`chats/${activeChatId}/messages/${m.id}/readBy/${currentUser.uid}`] = true;
+          }
+        });
+        if (Object.keys(updates).length) {
+          update(ref(db), updates).catch(() => {});
+        }
+      }, [messages, activeChatId, currentUser]);
+
+      function addToast(title, body, chatId) {
+        const id = Date.now() + Math.random();
+        setToasts((t) => [...t, { id, title, body, chatId }]);
+        setTimeout(() => {
+          setToasts((t) => t.filter((x) => x.id !== id));
+        }, 4500);
       }
-      peopleListEl.innerHTML = "";
-      others.forEach((u) => {
-        const el = document.createElement("div");
-        el.className = "card";
-        el.innerHTML = `
-          <div class="avatar">${esc((u.nick || "?")[0])}</div>
-          <div class="card-info">
-            <div class="card-title">${esc(u.nick)}</div>
-            <div class="card-sub">Нажмите, чтобы написать лично</div>
-          </div>
-        `;
-        el.addEventListener("click", () => openDmWith(u.uid));
-        peopleListEl.appendChild(el);
-      });
-    }
 
-    async function openDmWith(otherUid) {
-      const ids = [currentUser.uid, otherUid].sort();
-      const dmId = "dm_" + ids.join("_");
+      // Вспомогательные функции
+      const getUser = useCallback((uid) => usersMap[uid] || { uid, nick: "Пользователь", username: "" }, [usersMap]);
 
-      const snap = await get(ref(db, "chats/" + dmId));
-      if (!snap.exists()) {
-        const members = {};
-        members[currentUser.uid] = { name: nick, joinedAt: Date.now() };
-        members[otherUid] = { name: getNick(otherUid), joinedAt: Date.now() };
-        await set(ref(db, "chats/" + dmId), {
-          type: "dm",
+      const getChatTitle = useCallback((chat) => {
+        if (!chat || !currentUser) return "Чат";
+        if (chat.type === "group") return chat.name || "Группа";
+        const otherUid = Object.keys(chat.members || {}).find((id) => id !== currentUser.uid);
+        return otherUid ? (usersMap[otherUid]?.nick || "Пользователь") : "Личный чат";
+      }, [currentUser, usersMap]);
+
+      const getChatOtherUser = useCallback((chat) => {
+        if (!chat || chat.type !== "dm" || !currentUser) return null;
+        const otherUid = Object.keys(chat.members || {}).find((id) => id !== currentUser.uid);
+        return otherUid ? getUser(otherUid) : null;
+      }, [currentUser, getUser]);
+
+      const myChats = useMemo(() => {
+        if (!currentUser) return [];
+        return Object.entries(chatsMap)
+          .filter(([id, chat]) => chat && chat.members && chat.members[currentUser.uid])
+          .map(([id, chat]) => {
+            const msgs = Object.values(chat.messages || {});
+            const sorted = msgs.sort((a, b) => (b.ts || 0) - (a.ts || 0));
+            const lastMsg = sorted[0] || null;
+            const unread = msgs.filter((m) => m.uid !== currentUser.uid && !m.readBy?.[currentUser.uid]).length;
+            return { id, chat, lastMsg, unread, updatedAt: lastMsg?.ts || chat.createdAt || 0 };
+          })
+          .filter(({ chat }) => {
+            if (folder === "dm") return chat.type === "dm";
+            if (folder === "group") return chat.type === "group";
+            return true;
+          })
+          .filter(({ chat }) => {
+            if (!search.trim()) return true;
+            const q = search.toLowerCase();
+            const title = getChatTitle(chat).toLowerCase();
+            return title.includes(q);
+          })
+          .sort((a, b) => b.updatedAt - a.updatedAt);
+      }, [chatsMap, currentUser, folder, search, getChatTitle]);
+
+      const activeChat = activeChatId ? chatsMap[activeChatId] : null;
+
+      // Статус активного чата
+      const activeDmUser = activeChat ? getChatOtherUser(activeChat) : null;
+      const activeTitle = activeChat ? getChatTitle(activeChat) : "";
+      const activeStatus = activeChat
+        ? activeChat.type === "group"
+          ? `${Object.keys(activeChat.members || {}).length} участников`
+          : lastSeenText(activeDmUser)
+        : "";
+
+      // Открытие чата
+      function openChat(chatId) {
+        setActiveChatId(chatId);
+        setReplyingTo(null);
+        setEditingMsg(null);
+        setShowChatMenu(false);
+        setShowChatSearch(false);
+        setChatSearch("");
+      }
+
+      // Личный чат
+      async function openDmWith(otherUid) {
+        if (!currentUser || otherUid === currentUser.uid) return;
+        const ids = [currentUser.uid, otherUid].sort();
+        const dmId = "dm_" + ids.join("_");
+        const snap = await get(ref(db, "chats/" + dmId));
+        if (!snap.exists()) {
+          const other = getUser(otherUid);
+          await set(ref(db, "chats/" + dmId), {
+            type: "dm",
+            members: {
+              [currentUser.uid]: { name: currentUser.nick, username: currentUser.username, joinedAt: Date.now() },
+              [otherUid]: { name: other.nick, username: other.username, joinedAt: Date.now() }
+            },
+            admins: {},
+            createdBy: currentUser.uid,
+            createdAt: Date.now()
+          });
+        }
+        setShowNewChat(false);
+        openChat(dmId);
+      }
+
+      // Создание группы
+      async function createGroup() {
+        if (!groupName.trim()) return alert("Введите название группы");
+        const members = {
+          [currentUser.uid]: { name: currentUser.nick, username: currentUser.username, joinedAt: Date.now() }
+        };
+        Object.keys(selectedGroupUsers).forEach((uid) => {
+          if (selectedGroupUsers[uid]) {
+            const u = getUser(uid);
+            members[uid] = { name: u.nick, username: u.username, joinedAt: Date.now() };
+          }
+        });
+        const chatId = "grp_" + Date.now() + "_" + Math.floor(Math.random() * 1000);
+        await set(ref(db, "chats/" + chatId), {
+          type: "group",
+          name: groupName.trim().slice(0, 40),
+          description: "",
           members,
-          admins: {},
+          admins: { [currentUser.uid]: true },
           createdBy: currentUser.uid,
           createdAt: Date.now()
         });
+        setShowNewChat(false);
+        setGroupName("");
+        setSelectedGroupUsers({});
+        openChat(chatId);
       }
-      openChat(dmId);
-    }
 
-    function openChat(chatId) {
-      const chat = chatsMap[chatId];
-      if (!chat) return;
+      // Отправка / редактирование
+      async function handleSend(e) {
+        if (e) e.preventDefault();
+        if (!currentUser || !activeChatId) return;
+        const trimmed = text.trim();
+        if (!trimmed && !editingMsg) return;
 
-      activeChatId = chatId;
-      listView.style.display = "none";
-      chatView.classList.add("active");
-      backBtn.style.display = "inline-block";
-      headerTitle.textContent = chatTitle(chat);
-      groupInfoBtn.style.display = chat.type === "group" ? "inline-block" : "none";
-
-      updateChatHeader(chat);
-      listenMessages(chatId);
-      listenChatMeta(chatId);
-    }
-
-    function updateChatHeader(chat) {
-      if (!chat) return;
-      headerTitle.textContent = chatTitle(chat);
-      if (chat.type === "group") {
-        const count = Object.keys(chat.members || {}).length;
-        const isAdmin = !!(chat.admins && chat.admins[currentUser.uid]);
-        chatTypeLabel.textContent = `Группа · ${count} участников`;
-        chatRoleLabel.textContent = isAdmin ? "Вы админ" : "Вы участник";
-        groupInfoBtn.style.display = "inline-block";
-      } else {
-        chatTypeLabel.textContent = "Личный чат 1-на-1";
-        chatRoleLabel.textContent = "";
-        groupInfoBtn.style.display = "none";
-      }
-    }
-
-    function listenMessages(chatId) {
-      if (unsubMessages) unsubMessages();
-      messagesEl.innerHTML = "";
-      const q = query(ref(db, `chats/${chatId}/messages`), limitToLast(200));
-      unsubMessages = onChildAdded(q, (snap) => {
-        addMessage(snap.val());
-      });
-    }
-
-    function listenChatMeta(chatId) {
-      if (unsubChatMeta) unsubChatMeta();
-      unsubChatMeta = onValue(ref(db, "chats/" + chatId), (snap) => {
-        const chat = snap.val();
-        if (!chat || !chat.members || !chat.members[currentUser.uid]) {
-          closeChat();
+        if (editingMsg) {
+          await update(ref(db, `chats/${activeChatId}/messages/${editingMsg.id}`), {
+            text: trimmed,
+            edited: true,
+            editedAt: Date.now()
+          });
+          setEditingMsg(null);
+          setText("");
           return;
         }
-        chatsMap[chatId] = chat;
-        updateChatHeader(chat);
-      });
-    }
 
-    function addMessage(data) {
-      if (!data || !data.text) return;
-      const isMe = data.uid === currentUser.uid;
-      const div = document.createElement("div");
-      div.className = "msg" + (isMe ? " me" : "");
-
-      const time = data.ts
-        ? new Date(data.ts).toLocaleTimeString("ru-RU", { hour: "2-digit", minute: "2-digit" })
-        : "";
-
-      div.innerHTML = `
-        <div class="meta">
-          <span>${esc(isMe ? (nick || data.name) : (getNick(data.uid) || data.name || "Аноним"))}</span>
-          <span>${esc(time)}</span>
-        </div>
-        <div class="text">${esc(data.text)}</div>
-      `;
-      messagesEl.appendChild(div);
-      messagesEl.scrollTop = messagesEl.scrollHeight;
-    }
-
-    function closeChat() {
-      if (unsubMessages) unsubMessages();
-      if (unsubChatMeta) unsubChatMeta();
-      unsubMessages = null;
-      unsubChatMeta = null;
-      activeChatId = null;
-      chatView.classList.remove("active");
-      listView.style.display = "flex";
-      backBtn.style.display = "none";
-      groupInfoBtn.style.display = "none";
-      headerTitle.textContent = "Messenger";
-      messagesEl.innerHTML = "";
-    }
-
-    backBtn.addEventListener("click", closeChat);
-
-    form.addEventListener("submit", async (e) => {
-      e.preventDefault();
-      if (!currentUser || !activeChatId) return;
-      const text = textInput.value.trim();
-      if (!text) return;
-      textInput.value = "";
-      await push(ref(db, `chats/${activeChatId}/messages`), {
-        text: text.slice(0, 2000),
-        uid: currentUser.uid,
-        name: nick,
-        ts: Date.now()
-      });
-    });
-
-    document.getElementById("create-group-btn").addEventListener("click", () => {
-      newGroupName.value = "";
-      const others = Object.values(usersMap).filter((u) => u.uid !== currentUser.uid);
-      newGroupUsers.innerHTML = others.length
-        ? others.map((u) => `
-            <label class="checkbox-row">
-              <input type="checkbox" value="${esc(u.uid)}" />
-              <span>${esc(u.nick)}</span>
-            </label>
-          `).join("")
-        : `<div class="empty">Других пользователей пока нет — можно создать группу только для себя.</div>`;
-      createGroupModal.classList.add("open");
-    });
-
-    cancelGroup.addEventListener("click", () => createGroupModal.classList.remove("open"));
-
-    confirmGroup.addEventListener("click", async () => {
-      const name = newGroupName.value.trim();
-      if (!name) return alert("Введите название группы");
-
-      const members = {};
-      members[currentUser.uid] = { name: nick, joinedAt: Date.now() };
-
-      newGroupUsers.querySelectorAll('input[type="checkbox"]:checked').forEach((cb) => {
-        const uid = cb.value;
-        members[uid] = { name: getNick(uid), joinedAt: Date.now() };
-      });
-
-      const chatId = "grp_" + Date.now() + "_" + Math.floor(Math.random() * 1000);
-      await set(ref(db, "chats/" + chatId), {
-        type: "group",
-        name,
-        members,
-        admins: { [currentUser.uid]: true },
-        createdBy: currentUser.uid,
-        createdAt: Date.now()
-      });
-
-      createGroupModal.classList.remove("open");
-      openChat(chatId);
-    });
-
-    groupInfoBtn.addEventListener("click", () => openMembersModal());
-    closeMembers.addEventListener("click", () => membersModal.classList.remove("open"));
-
-    async function openMembersModal() {
-      const chatId = activeChatId;
-      if (!chatId) return;
-      const snap = await get(ref(db, "chats/" + chatId));
-      const chat = snap.val();
-      if (!chat || chat.type !== "group") return;
-
-      const isAdmin = !!(chat.admins && chat.admins[currentUser.uid]);
-      membersModalTitle.textContent = chat.name || "Группа";
-      membersModalBody.innerHTML = "";
-      membersModalFoot.innerHTML = "";
-
-      const memberUids = Object.keys(chat.members || {});
-      memberUids.forEach((uid) => {
-        const m = chat.members[uid];
-        const isMemberAdmin = !!(chat.admins && chat.admins[uid]);
-        const row = document.createElement("div");
-        row.className = "member-row";
-        row.innerHTML = `
-          <div>
-            <strong>${esc(getNick(uid) || m.name || "Пользователь")}</strong>
-            ${isMemberAdmin ? '<span class="badge">Админ</span>' : ""}
-          </div>
-          <div style="display:flex; gap:6px;" data-uid="${esc(uid)}"></div>
-        `;
-
-        const actions = row.querySelector("[data-uid]");
-        if (isAdmin && uid !== currentUser.uid) {
-          if (!isMemberAdmin) {
-            const promo = document.createElement("button");
-            promo.className = "btn-ghost btn-sm";
-            promo.textContent = "В админы";
-            promo.onclick = async () => {
-              await update(ref(db, `chats/${chatId}/admins`), { [uid]: true });
-              openMembersModal();
-            };
-            actions.appendChild(promo);
-          }
-          const kick = document.createElement("button");
-          kick.className = "btn-danger btn-sm";
-          kick.textContent = "Удалить";
-          kick.onclick = async () => {
-            if (!confirm("Удалить участника из группы?")) return;
-            await remove(ref(db, `chats/${chatId}/members/${uid}`));
-            await remove(ref(db, `chats/${chatId}/admins/${uid}`));
-            openMembersModal();
+        const msgPayload = {
+          uid: currentUser.uid,
+          name: currentUser.nick,
+          text: trimmed.slice(0, 2000),
+          ts: Date.now(),
+          readBy: { [currentUser.uid]: true }
+        };
+        if (replyingTo) {
+          msgPayload.replyTo = {
+            id: replyingTo.id,
+            uid: replyingTo.uid,
+            name: replyingTo.name || "Пользователь",
+            text: replyingTo.text || (replyingTo.image ? "📷 Фото" : "")
           };
-          actions.appendChild(kick);
-        }
-        membersModalBody.appendChild(row);
-      });
-
-      if (isAdmin) {
-        const others = Object.values(usersMap).filter((u) => !chat.members[u.uid]);
-        if (others.length) {
-          const addTitle = document.createElement("div");
-          addTitle.style.cssText = "font-size:13px; color:#94a3b8; margin-top:8px;";
-          addTitle.textContent = "Добавить в группу:";
-          membersModalBody.appendChild(addTitle);
-
-          others.forEach((u) => {
-            const row = document.createElement("div");
-            row.className = "member-row";
-            row.innerHTML = `<span>${esc(u.nick)}</span>`;
-            const btn = document.createElement("button");
-            btn.className = "btn-primary btn-sm";
-            btn.textContent = "Добавить";
-            btn.onclick = async () => {
-              await update(ref(db, `chats/${chatId}/members/${u.uid}`), {
-                name: u.nick,
-                joinedAt: Date.now()
-              });
-              openMembersModal();
-            };
-            row.appendChild(btn);
-            membersModalBody.appendChild(row);
-          });
         }
 
-        const renameWrap = document.createElement("div");
-        renameWrap.style.cssText = "margin-top:12px; display:flex; gap:6px;";
-        renameWrap.innerHTML = `<input id="rename-group-input" value="${esc(chat.name || "")}" style="flex:1;" maxlength="40" />`;
-        const renameBtn = document.createElement("button");
-        renameBtn.className = "btn-ghost btn-sm";
-        renameBtn.textContent = "Переименовать";
-        renameBtn.onclick = async () => {
-          const val = renameWrap.querySelector("input").value.trim();
-          if (!val) return;
-          await update(ref(db, "chats/" + chatId), { name: val });
-          openMembersModal();
-        };
-        renameWrap.appendChild(renameBtn);
-        membersModalBody.appendChild(renameWrap);
+        setText("");
+        setReplyingTo(null);
+        setShowEmoji(false);
 
-        const delBtn = document.createElement("button");
-        delBtn.className = "btn-danger";
-        delBtn.style.marginTop = "12px";
-        delBtn.textContent = "Удалить группу";
-        delBtn.onclick = async () => {
-          if (!confirm("Точно удалить группу и все сообщения?")) return;
-          await remove(ref(db, "chats/" + chatId));
-          membersModal.classList.remove("open");
-          closeChat();
-        };
-        membersModalFoot.appendChild(delBtn);
-      } else {
-        const leaveBtn = document.createElement("button");
-        leaveBtn.className = "btn-danger";
-        leaveBtn.textContent = "Выйти из группы";
-        leaveBtn.onclick = async () => {
-          if (!confirm("Выйти из группы?")) return;
-          await remove(ref(db, `chats/${chatId}/members/${currentUser.uid}`));
-          membersModal.classList.remove("open");
-          closeChat();
-        };
-        membersModalFoot.appendChild(leaveBtn);
+        await push(ref(db, `chats/${activeChatId}/messages`), msgPayload);
+        await update(ref(db, "chats/" + activeChatId), {
+          lastMessage: {
+            text: msgPayload.text || "📷 Фото",
+            senderUid: currentUser.uid,
+            senderName: currentUser.nick,
+            ts: msgPayload.ts
+          }
+        });
       }
 
-      membersModal.classList.add("open");
+      // Отправка картинки
+      async function handleFileChange(e) {
+        const file = e.target.files?.[0];
+        e.target.value = "";
+        if (!file || !activeChatId || !currentUser) return;
+        if (!file.type.startsWith("image/")) return alert("Можно отправлять только изображения");
+        try {
+          const dataUrl = await compressImage(file);
+          const ts = Date.now();
+          const msgPayload = {
+            uid: currentUser.uid,
+            name: currentUser.nick,
+            text: text.trim(),
+            image: dataUrl,
+            ts,
+            readBy: { [currentUser.uid]: true }
+          };
+          if (replyingTo) {
+            msgPayload.replyTo = {
+              id: replyingTo.id,
+              uid: replyingTo.uid,
+              name: replyingTo.name || "Пользователь",
+              text: replyingTo.text || (replyingTo.image ? "📷 Фото" : "")
+            };
+          }
+          setText("");
+          setReplyingTo(null);
+          await push(ref(db, `chats/${activeChatId}/messages`), msgPayload);
+          await update(ref(db, "chats/" + activeChatId), {
+            lastMessage: {
+              text: "📷 Фото",
+              senderUid: currentUser.uid,
+              senderName: currentUser.nick,
+              ts
+            }
+          });
+        } catch (err) {
+          alert("Не удалось обработать изображение");
+        }
+      }
+
+      // Удаление сообщения
+      async function deleteMessage(msgId) {
+        if (!activeChatId) return;
+        await remove(ref(db, `chats/${activeChatId}/messages/${msgId}`));
+        setMsgActionsId(null);
+      }
+
+      // Сохранение профиля
+      async function saveProfile() {
+        if (!currentUser) return;
+        if (!profileNick.trim()) return alert("Ник не может быть пустым");
+        const data = {
+          nick: profileNick.trim().slice(0, 32),
+          bio: profileBio.trim().slice(0, 150),
+          avatarUrl: profileAvatar.trim()
+        };
+        await update(ref(db, "users/" + currentUser.uid), data);
+        setCurrentUser((u) => ({ ...u, ...data }));
+        setShowProfileModal(false);
+      }
+
+      // Включение уведомлений
+      async function enableNotifications() {
+        if (typeof Notification === "undefined") return alert("Браузер не поддерживает уведомления");
+        const res = await Notification.requestPermission();
+        if (res === "granted") {
+          addToast("Уведомления включены", "Вы будете получать уведомления о новых сообщениях");
+        } else {
+          addToast("Уведомления запрещены", "Разрешите их в настройках браузера");
+        }
+      }
+
+      if (!authReady) {
+        return (
+          <div className="min-h-screen flex items-center justify-center bg-zinc-50 text-zinc-500 text-sm">
+            Загрузка...
+          </div>
+        );
+      }
+
+      if (!currentUser) {
+        return <AuthScreen />;
+      }
+
+      const isAdmin = activeChat?.type === "group" && !!(activeChat.admins?.[currentUser.uid]);
+
+      // Поиск людей для новой группы / DM
+      const allOtherUsers = Object.values(usersMap)
+        .filter((u) => u.uid !== currentUser.uid)
+        .filter((u) => {
+          if (!newChatSearch.trim()) return true;
+          const q = newChatSearch.toLowerCase();
+          return (u.nick || "").toLowerCase().includes(q) || (u.username || "").toLowerCase().includes(q);
+        });
+
+      // Медиа из активного чата
+      const mediaMessages = messages.filter((m) => m.image).slice(-9).reverse();
+
+      // Группировка сообщений по датам
+      const filteredMessages = chatSearch.trim()
+        ? messages.filter((m) => (m.text || "").toLowerCase().includes(chatSearch.toLowerCase()))
+        : messages;
+
+      // Правый профиль для DM или группы
+      const profileUser = activeDmUser;
+      const groupMembersCount = activeChat?.type === "group" ? Object.keys(activeChat.members || {}).length : 0;
+
+      return (
+        <div className="h-[100dvh] w-full flex flex-col bg-white overflow-hidden">
+          {/* Уведомления-тосты */}
+          <div className="fixed top-4 right-4 z-[100] flex flex-col gap-2 max-w-xs w-full pointer-events-none">
+            {toasts.map((t) => (
+              <div
+                key={t.id}
+                onClick={() => { if (t.chatId) openChat(t.chatId); }}
+                className="pointer-events-auto bg-white border border-zinc-200 soft-shadow rounded-2xl p-3 flex items-start gap-3 cursor-pointer animate-pop"
+              >
+                <div className="w-9 h-9 rounded-full bg-blue-500 text-white flex items-center justify-center flex-shrink-0">
+                  <Icon name="message" size={18} />
+                </div>
+                <div className="min-w-0 flex-1">
+                  <div className="text-sm font-semibold text-zinc-900 truncate">{t.title}</div>
+                  <div className="text-xs text-zinc-500 truncate">{t.body}</div>
+                </div>
+              </div>
+            ))}
+          </div>
+
+          {/* Основной layout */}
+          <div className="flex-1 flex min-h-0">
+            {/* 1. Левая колонка (Папки + Список чатов) */}
+            <div className={`${activeChatId ? "hidden lg:flex" : "flex"} w-full lg:w-[380px] xl:w-[410px] flex-shrink-0 bg-[#F4F4F5] border-r border-zinc-200 min-h-0`}>
+              {/* Узкая панель папок */}
+              <aside className="w-16 flex-shrink-0 bg-[#ECECEE] border-r border-zinc-200/80 flex flex-col items-center py-3 gap-2">
+                <button
+                  onClick={() => setFolder("all")}
+                  title="Все чаты"
+                  className={`w-11 h-11 rounded-xl flex items-center justify-center transition relative ${folder === "all" ? "bg-white text-[#3B82F6] shadow-sm" : "text-zinc-500 hover:bg-white/60"}`}
+                >
+                  <Icon name="message" size={22} />
+                  {unreadTotal > 0 && (
+                    <span className="absolute -top-1 -right-1 bg-[#3B82F6] text-white text-[10px] font-bold px-1.5 py-0.5 rounded-full min-w-[18px] text-center">
+                      {unreadTotal}
+                    </span>
+                  )}
+                </button>
+                <button
+                  onClick={() => setFolder("dm")}
+                  title="Личные"
+                  className={`w-11 h-11 rounded-xl flex items-center justify-center transition ${folder === "dm" ? "bg-white text-[#3B82F6] shadow-sm" : "text-zinc-500 hover:bg-white/60"}`}
+                >
+                  <Icon name="user" size={22} />
+                </button>
+                <button
+                  onClick={() => setFolder("group")}
+                  title="Группы"
+                  className={`w-11 h-11 rounded-xl flex items-center justify-center transition ${folder === "group" ? "bg-white text-[#3B82F6] shadow-sm" : "text-zinc-500 hover:bg-white/60"}`}
+                >
+                  <Icon name="users" size={22} />
+                </button>
+
+                <div className="mt-auto flex flex-col items-center gap-2">
+                  <button
+                    onClick={enableNotifications}
+                    title="Уведомления"
+                    className="w-11 h-11 rounded-xl flex items-center justify-center text-zinc-500 hover:bg-white/60 transition"
+                  >
+                    <Icon name="bell" size={20} />
+                  </button>
+                  <button
+                    onClick={() => setShowProfileModal(true)}
+                    title="Настройки"
+                    className={`w-11 h-11 rounded-xl flex items-center justify-center transition ${folder === "settings" ? "bg-white text-[#3B82F6] shadow-sm" : "text-zinc-500 hover:bg-white/60"}`}
+                  >
+                    <Icon name="settings" size={21} />
+                  </button>
+                </div>
+              </aside>
+
+              {/* Список чатов */}
+              <div className="flex-1 flex flex-col min-w-0 bg-[#F4F4F5]">
+                {/* Шапка списка */}
+                <div className="px-4 pt-4 pb-3 flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <Avatar user={currentUser} size="sm" />
+                    <div className="min-w-0">
+                      <div className="text-sm font-bold text-zinc-900 truncate">{currentUser.nick}</div>
+                      <div className="text-[11px] text-zinc-500 truncate">@{currentUser.username}</div>
+                    </div>
+                  </div>
+                  <button
+                    onClick={() => { setShowNewChat(true); setNewChatTab("dm"); setNewChatSearch(""); }}
+                    className="w-10 h-10 rounded-full bg-[#3B82F6] hover:bg-blue-600 text-white flex items-center justify-center shadow-md shadow-blue-200 transition flex-shrink-0"
+                    title="Новый чат / Группа"
+                  >
+                    <Icon name="plus" size={20} />
+                  </button>
+                </div>
+
+                {/* Поиск */}
+                <div className="px-4 pb-3">
+                  <div className="relative">
+                    <span className="absolute left-3 top-1/2 -translate-y-1/2 text-zinc-400">
+                      <Icon name="search" size={17} />
+                    </span>
+                    <input
+                      value={search}
+                      onChange={(e) => setSearch(e.target.value)}
+                      placeholder="Поиск чатов..."
+                      className="w-full pl-9 pr-3 py-2.5 rounded-xl bg-white border border-zinc-200/80 focus:border-blue-400 outline-none text-sm shadow-sm"
+                    />
+                  </div>
+                </div>
+
+                {/* Список */}
+                <div className="flex-1 overflow-y-auto px-2 pb-3 space-y-1">
+                  {myChats.length === 0 && (
+                    <div className="text-center text-zinc-400 text-sm py-12 px-4">
+                      {folder === "group" ? "Групп пока нет" : folder === "dm" ? "Личных чатов пока нет" : "Чатов пока нет"}
+                      <button
+                        onClick={() => setShowNewChat(true)}
+                        className="block mx-auto mt-3 text-[#3B82F6] font-semibold text-sm"
+                      >
+                        Начать новый чат
+                      </button>
+                    </div>
+                  )}
+
+                  {myChats.map(({ id, chat, lastMsg, unread }) => {
+                    const title = getChatTitle(chat);
+                    const other = getChatOtherUser(chat);
+                    const active = id === activeChatId;
+                    const preview = lastMsg
+                      ? `${lastMsg.uid === currentUser.uid ? "Вы: " : chat.type === "group" ? (usersMap[lastMsg.uid]?.nick || lastMsg.name || "") + ": " : ""}${lastMsg.image ? "📷 Фото" : (lastMsg.text || "")}`
+                      : "Нет сообщений";
+
+                    return (
+                      <button
+                        key={id}
+                        onClick={() => openChat(id)}
+                        className={`w-full text-left flex items-center gap-3 p-2.5 rounded-xl transition ${
+                          active
+                            ? "bg-[#E8F1FF] border-l-4 border-[#3B82F6]"
+                            : "hover:bg-white/80 border-l-4 border-transparent"
+                        }`}
+                      >
+                        <div className="relative flex-shrink-0">
+                          {chat.type === "group" ? (
+                            <Avatar name={title} group size="md" />
+                          ) : (
+                            <Avatar user={other} size="md" />
+                          )}
+                          {other?.online && (
+                            <span className="absolute bottom-0 right-0 w-3 h-3 bg-emerald-500 border-2 border-white rounded-full" />
+                          )}
+                        </div>
+                        <div className="flex-1 min-w-0">
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="font-semibold text-zinc-900 text-sm truncate">{title}</span>
+                            <span className="text-[11px] text-zinc-400 flex-shrink-0">
+                              {lastMsg ? formatTime(lastMsg.ts) : ""}
+                            </span>
+                          </div>
+                          <div className="flex items-center justify-between gap-2 mt-0.5">
+                            <span className="text-xs text-zinc-500 truncate">{preview}</span>
+                            {unread > 0 && (
+                              <span className="bg-[#3B82F6] text-white text-[11px] font-bold px-2 py-0.5 rounded-full min-w-[20px] text-center flex-shrink-0">
+                                {unread}
+                              </span>
+                            )}
+                          </div>
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            </div>
+
+            {/* 2. Центральная панель (Чат) */}
+            <div className={`${activeChatId ? "flex" : "hidden lg:flex"} flex-1 flex-col min-w-0 bg-white relative`}>
+              {!activeChat ? (
+                <div className="flex-1 flex flex-col items-center justify-center text-zinc-400 gap-3 p-6">
+                  <div className="w-20 h-20 rounded-3xl bg-zinc-100 flex items-center justify-center text-zinc-400">
+                    <Icon name="message" size={36} />
+                  </div>
+                  <div className="text-base font-semibold text-zinc-600">Выберите чат</div>
+                  <div className="text-sm text-zinc-400 text-center max-w-xs">
+                    Откройте существующую переписку слева или начните новый диалог / группу.
+                  </div>
+                </div>
+              ) : (
+                <>
+                  {/* Шапка чата */}
+                  <header className="h-16 px-3 sm:px-4 border-b border-zinc-200 flex items-center justify-between gap-2 bg-white/95 backdrop-blur z-20 flex-shrink-0">
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <button
+                        onClick={() => setActiveChatId(null)}
+                        className="lg:hidden w-9 h-9 rounded-full hover:bg-zinc-100 flex items-center justify-center text-zinc-600"
+                      >
+                        <Icon name="back" size={22} />
+                      </button>
+                      <div className="relative">
+                        {activeChat.type === "group" ? (
+                          <Avatar name={activeTitle} group size="sm" />
+                        ) : (
+                          <Avatar user={activeDmUser} size="sm" />
+                        )}
+                        {activeDmUser?.online && (
+                          <span className="absolute bottom-0 right-0 w-2.5 h-2.5 bg-emerald-500 border-2 border-white rounded-full" />
+                        )}
+                      </div>
+                      <div className="min-w-0 cursor-pointer" onClick={() => setShowRightPanel((v) => !v)}>
+                        <div className="font-bold text-zinc-900 text-sm sm:text-base truncate">{activeTitle}</div>
+                        <div className={`text-xs truncate ${activeDmUser?.online ? "text-[#3B82F6]" : "text-zinc-400"}`}>
+                          {activeStatus}
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="flex items-center gap-1 flex-shrink-0">
+                      <button
+                        onClick={() => addToast("Звонок", "Голосовые звонки в разработке")}
+                        className="w-9 h-9 rounded-full hover:bg-zinc-100 flex items-center justify-center text-zinc-500"
+                        title="Позвонить"
+                      >
+                        <Icon name="phone" size={19} />
+                      </button>
+                      <button
+                        onClick={() => addToast("Видеозвонок", "Видеозвонки в разработке")}
+                        className="w-9 h-9 rounded-full hover:bg-zinc-100 flex items-center justify-center text-zinc-500 hidden sm:flex"
+                        title="Видеозвонок"
+                      >
+                        <Icon name="video" size={19} />
+                      </button>
+                      <button
+                        onClick={() => setShowChatSearch((v) => !v)}
+                        className="w-9 h-9 rounded-full hover:bg-zinc-100 flex items-center justify-center text-zinc-500"
+                        title="Поиск в чате"
+                      >
+                        <Icon name="search" size={19} />
+                      </button>
+                      <button
+                        onClick={() => setShowRightPanel((v) => !v)}
+                        className="w-9 h-9 rounded-full hover:bg-zinc-100 flex items-center justify-center text-zinc-500"
+                        title="Информация"
+                      >
+                        <Icon name="info" size={19} />
+                      </button>
+                      <div className="relative">
+                        <button
+                          onClick={() => setShowChatMenu((v) => !v)}
+                          className="w-9 h-9 rounded-full hover:bg-zinc-100 flex items-center justify-center text-zinc-500"
+                        >
+                          <Icon name="more" size={19} />
+                        </button>
+                        {showChatMenu && (
+                          <div className="absolute right-0 top-11 w-52 bg-white border border-zinc-200 rounded-xl soft-shadow p-1.5 z-50 animate-pop">
+                            {activeChat.type === "group" && (
+                              <button
+                                onClick={() => { setShowMembersModal(true); setShowChatMenu(false); }}
+                                className="w-full text-left px-3 py-2 rounded-lg hover:bg-zinc-50 text-sm flex items-center gap-2"
+                              >
+                                <Icon name="users" size={16} /> Участники и админы
+                              </button>
+                            )}
+                            <button
+                              onClick={() => { enableNotifications(); setShowChatMenu(false); }}
+                              className="w-full text-left px-3 py-2 rounded-lg hover:bg-zinc-50 text-sm flex items-center gap-2"
+                            >
+                              <Icon name="bell" size={16} /> Уведомления
+                            </button>
+                            {activeChat.type === "group" && (
+                              <button
+                                onClick={async () => {
+                                  if (!confirm("Выйти из группы?")) return;
+                                  await remove(ref(db, `chats/${activeChatId}/members/${currentUser.uid}`));
+                                  setActiveChatId(null);
+                                }}
+                                className="w-full text-left px-3 py-2 rounded-lg hover:bg-red-50 text-red-600 text-sm flex items-center gap-2"
+                              >
+                                <Icon name="logout" size={16} /> Выйти из группы
+                              </button>
+                            )}
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  </header>
+
+                  {/* Поиск по сообщениям */}
+                  {showChatSearch && (
+                    <div className="px-4 py-2 border-b border-zinc-100 bg-zinc-50 flex items-center gap-2">
+                      <Icon name="search" size={16} className="text-zinc-400" />
+                      <input
+                        value={chatSearch}
+                        onChange={(e) => setChatSearch(e.target.value)}
+                        placeholder="Поиск по сообщениям..."
+                        className="flex-1 bg-transparent outline-none text-sm"
+                      />
+                      <button onClick={() => { setShowChatSearch(false); setChatSearch(""); }} className="text-zinc-400">
+                        <Icon name="x" size={16} />
+                      </button>
+                    </div>
+                  )}
+
+                  {/* Сообщения */}
+                  <div className="flex-1 overflow-y-auto px-3 sm:px-6 py-4 bg-[#F8FAFC] space-y-3">
+                    {filteredMessages.length === 0 && (
+                      <div className="text-center text-zinc-400 text-sm py-10">
+                        Сообщений пока нет. Напишите первое сообщение!
+                      </div>
+                    )}
+
+                    {filteredMessages.map((m, idx) => {
+                      const prev = filteredMessages[idx - 1];
+                      const showDate = !prev || formatDateLabel(prev.ts) !== formatDateLabel(m.ts);
+                      const isMe = m.uid === currentUser.uid;
+                      const otherMemberUids = Object.keys(activeChat.members || {}).filter((id) => id !== currentUser.uid);
+                      const isReadByAll = otherMemberUids.length > 0 && otherMemberUids.every((id) => m.readBy?.[id]);
+                      const senderUser = usersMap[m.uid];
+                      const senderName = senderUser?.nick || m.name || "Пользователь";
+
+                      return (
+                        <React.Fragment key={m.id}>
+                          {showDate && (
+                            <div className="flex justify-center my-3">
+                              <span className="text-[11px] font-medium text-zinc-500 bg-white/90 border border-zinc-200/70 px-3 py-1 rounded-full shadow-sm">
+                                {formatDateLabel(m.ts)}
+                              </span>
+                            </div>
+                          )}
+
+                          <div className={`flex ${isMe ? "justify-end" : "justify-start"} group relative`}>
+                            <div className={`max-w-[85%] sm:max-w-[70%] relative`}>
+                              <div
+                                onDoubleClick={() => { setReplyingTo(m); setEditingMsg(null); }}
+                                className={`px-3.5 py-2.5 rounded-xl text-sm shadow-sm relative ${
+                                  isMe
+                                    ? "bg-[#3B82F6] text-white rounded-br-md"
+                                    : "bg-white text-zinc-900 border border-zinc-200/80 rounded-bl-md"
+                                }`}
+                              >
+                                {!isMe && activeChat.type === "group" && (
+                                  <div className="text-xs font-bold text-[#3B82F6] mb-1">{senderName}</div>
+                                )}
+
+                                {/* Ответ на сообщение */}
+                                {m.replyTo && (
+                                  <div className={`mb-1.5 px-2.5 py-1.5 rounded-lg text-xs border-l-2 ${isMe ? "bg-blue-600/40 border-white/70 text-blue-50" : "bg-zinc-100 border-[#3B82F6] text-zinc-600"}`}>
+                                    <div className="font-semibold truncate">{m.replyTo.name}</div>
+                                    <div className="truncate opacity-90">{m.replyTo.text}</div>
+                                  </div>
+                                )}
+
+                                {/* Картинка */}
+                                {m.image && (
+                                  <img
+                                    src={m.image}
+                                    alt="attachment"
+                                    onClick={() => setLightbox(m.image)}
+                                    className="rounded-lg max-h-64 w-auto mb-1.5 cursor-pointer border border-black/10"
+                                  />
+                                )}
+
+                                {/* Текст */}
+                                {m.text && (
+                                  <div className="whitespace-pre-wrap break-words leading-relaxed">{m.text}</div>
+                                )}
+
+                                {/* Время + галочки */}
+                                <div className={`flex items-center justify-end gap-1 mt-1 text-[10px] ${isMe ? "text-blue-100" : "text-zinc-400"}`}>
+                                  {m.edited && <span className="mr-0.5">изменено</span>}
+                                  <span>{formatTime(m.ts)}</span>
+                                  {isMe && (
+                                    <span className="ml-0.5">
+                                      {isReadByAll ? <Icon name="checkCheck" size={14} /> : <Icon name="check" size={14} />}
+                                    </span>
+                                  )}
+                                </div>
+                              </div>
+
+                              {/* Кнопка действий на сообщении */}
+                              <button
+                                onClick={() => setMsgActionsId(msgActionsId === m.id ? null : m.id)}
+                                className={`absolute top-1 ${isMe ? "-left-8" : "-right-8"} w-7 h-7 rounded-full bg-white border border-zinc-200 text-zinc-500 hidden group-hover:flex items-center justify-center shadow-sm`}
+                                title="Действия"
+                              >
+                                <Icon name="more" size={14} />
+                              </button>
+
+                              {/* Мобильное меню действий (по тапу на пузырь через контекстную кнопку) */}
+                              {msgActionsId === m.id && (
+                                <div className={`absolute z-40 top-8 ${isMe ? "right-0" : "left-0"} bg-white border border-zinc-200 rounded-xl soft-shadow p-1 w-44 animate-pop`}>
+                                  <button
+                                    onClick={() => { setReplyingTo(m); setEditingMsg(null); setMsgActionsId(null); }}
+                                    className="w-full text-left px-2.5 py-2 text-xs rounded-lg hover:bg-zinc-50 flex items-center gap-2"
+                                  >
+                                    <Icon name="reply" size={14} /> Ответить
+                                  </button>
+                                  {isMe && m.text && !m.image && (
+                                    <button
+                                      onClick={() => { setEditingMsg(m); setText(m.text); setReplyingTo(null); setMsgActionsId(null); }}
+                                      className="w-full text-left px-2.5 py-2 text-xs rounded-lg hover:bg-zinc-50 flex items-center gap-2"
+                                    >
+                                      <Icon name="edit" size={14} /> Редактировать
+                                    </button>
+                                  )}
+                                  {m.text && (
+                                    <button
+                                      onClick={() => { navigator.clipboard?.writeText(m.text); setMsgActionsId(null); }}
+                                      className="w-full text-left px-2.5 py-2 text-xs rounded-lg hover:bg-zinc-50 flex items-center gap-2"
+                                    >
+                                      <Icon name="copy" size={14} /> Копировать
+                                    </button>
+                                  )}
+                                  {(isMe || isAdmin) && (
+                                    <button
+                                      onClick={() => deleteMessage(m.id)}
+                                      className="w-full text-left px-2.5 py-2 text-xs rounded-lg hover:bg-red-50 text-red-600 flex items-center gap-2"
+                                    >
+                                      <Icon name="trash" size={14} /> Удалить
+                                    </button>
+                                  )}
+                                </div>
+                              )}
+                            </div>
+                          </div>
+                        </React.Fragment>
+                      );
+                    })}
+                    <div ref={messagesEndRef} />
+                  </div>
+
+                  {/* Подвал чата */}
+                  <div className="border-t border-zinc-200 bg-white px-3 sm:px-4 py-2.5 flex-shrink-0">
+                    {/* Превью ответа / редактирования */}
+                    {(replyingTo || editingMsg) && (
+                      <div className="mb-2 px-3 py-2 rounded-xl bg-zinc-50 border-l-4 border-[#3B82F6] flex items-center justify-between gap-2 text-xs">
+                        <div className="min-w-0">
+                          <div className="font-semibold text-[#3B82F6]">
+                            {editingMsg ? "Редактирование сообщения" : `Ответ: ${replyingTo.name || "Пользователь"}`}
+                          </div>
+                          <div className="text-zinc-500 truncate">
+                            {(editingMsg || replyingTo)?.image ? "📷 Фото" : (editingMsg || replyingTo)?.text}
+                          </div>
+                        </div>
+                        <button
+                          onClick={() => { setReplyingTo(null); setEditingMsg(null); if (editingMsg) setText(""); }}
+                          className="text-zinc-400 hover:text-zinc-700 p-1"
+                        >
+                          <Icon name="x" size={16} />
+                        </button>
+                      </div>
+                    )}
+
+                    {/* Эмодзи-панель */}
+                    {showEmoji && (
+                      <div className="mb-2 p-2.5 bg-zinc-50 border border-zinc-200 rounded-xl grid grid-cols-8 gap-1.5 animate-pop">
+                        {EMOJIS.map((em) => (
+                          <button
+                            key={em}
+                            type="button"
+                            onClick={() => setText((t) => t + em)}
+                            className="text-xl hover:scale-125 transition p-1"
+                          >
+                            {em}
+                          </button>
+                        ))}
+                      </div>
+                    )}
+
+                    <form onSubmit={handleSend} className="flex items-center gap-2">
+                      <input
+                        ref={fileInputRef}
+                        type="file"
+                        accept="image/*"
+                        className="hidden"
+                        onChange={handleFileChange}
+                      />
+                      <button
+                        type="button"
+                        onClick={() => fileInputRef.current?.click()}
+                        className="w-10 h-10 rounded-full hover:bg-zinc-100 flex items-center justify-center text-zinc-500 flex-shrink-0"
+                        title="Прикрепить картинку"
+                      >
+                        <Icon name="paperclip" size={20} />
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => setShowEmoji((v) => !v)}
+                        className={`w-10 h-10 rounded-full hover:bg-zinc-100 flex items-center justify-center flex-shrink-0 ${showEmoji ? "text-[#3B82F6]" : "text-zinc-500"}`}
+                        title="Эмодзи"
+                      >
+                        <Icon name="smile" size={20} />
+                      </button>
+
+                      <input
+                        value={text}
+                        onChange={(e) => setText(e.target.value)}
+                        placeholder="Написать сообщение..."
+                        className="flex-1 min-w-0 px-4 py-2.5 rounded-2xl bg-zinc-100 focus:bg-white border border-transparent focus:border-blue-400 outline-none text-sm transition"
+                      />
+
+                      <button
+                        type="submit"
+                        className="w-11 h-11 rounded-full bg-[#3B82F6] hover:bg-blue-600 text-white flex items-center justify-center shadow-md shadow-blue-200 flex-shrink-0 transition"
+                        title="Отправить"
+                      >
+                        <Icon name={editingMsg ? "check" : "send"} size={19} />
+                      </button>
+                    </form>
+                  </div>
+                </>
+              )}
+            </div>
+
+            {/* 3. Правая панель (Профиль / Инфо) */}
+            {activeChat && showRightPanel && (
+              <aside className="hidden xl:flex w-[320px] flex-shrink-0 border-l border-zinc-200 bg-white flex-col overflow-y-auto">
+                <div className="p-5 flex flex-col items-center text-center border-b border-zinc-100">
+                  {activeChat.type === "group" ? (
+                    <Avatar name={activeTitle} group size="xl" />
+                  ) : (
+                    <Avatar user={activeDmUser} size="xl" />
+                  )}
+                  <div className="mt-3 font-bold text-zinc-900 text-lg">{activeTitle}</div>
+                  {activeChat.type === "dm" ? (
+                    <>
+                      <div className="text-xs text-zinc-500">@{activeDmUser?.username || "user"}</div>
+                      <div className={`text-xs mt-1 font-medium ${activeDmUser?.online ? "text-[#3B82F6]" : "text-zinc-400"}`}>
+                        {lastSeenText(activeDmUser)}
+                      </div>
+                    </>
+                  ) : (
+                    <div className="text-xs text-zinc-500 mt-1">
+                      Группа · {groupMembersCount} участников
+                    </div>
+                  )}
+
+                  {/* Кнопки звонка/видео */}
+                  <div className="flex gap-2 mt-4">
+                    <button
+                      onClick={() => addToast("Звонок", "Звонки в разработке")}
+                      className="px-4 py-2 rounded-xl bg-zinc-100 hover:bg-zinc-200 text-zinc-700 text-xs font-semibold flex items-center gap-1.5"
+                    >
+                      <Icon name="phone" size={15} /> Звонок
+                    </button>
+                    <button
+                      onClick={() => addToast("Видео", "Видеозвонки в разработке")}
+                      className="px-4 py-2 rounded-xl bg-zinc-100 hover:bg-zinc-200 text-zinc-700 text-xs font-semibold flex items-center gap-1.5"
+                    >
+                      <Icon name="video" size={15} /> Видео
+                    </button>
+                  </div>
+                </div>
+
+                {/* Информация */}
+                <div className="p-4 border-b border-zinc-100 space-y-3 text-sm">
+                  <div className="text-xs font-bold uppercase tracking-wider text-zinc-400">Информация</div>
+                  {activeChat.type === "dm" && activeDmUser && (
+                    <>
+                      <div>
+                        <div className="text-xs text-zinc-400">Логин</div>
+                        <div className="font-medium text-zinc-800">@{activeDmUser.username}</div>
+                      </div>
+                      <div>
+                        <div className="text-xs text-zinc-400">О себе</div>
+                        <div className="text-zinc-700">{activeDmUser.bio || "Не указано"}</div>
+                      </div>
+                      <div>
+                        <div className="text-xs text-zinc-400">Последняя активность</div>
+                        <div className="text-zinc-700">{lastSeenText(activeDmUser)}</div>
+                      </div>
+                    </>
+                  )}
+                  {activeChat.type === "group" && (
+                    <div>
+                      <div className="text-xs text-zinc-400">Создатель</div>
+                      <div className="font-medium text-zinc-800">{getUser(activeChat.createdBy).nick || "Пользователь"}</div>
+                      <button
+                        onClick={() => setShowMembersModal(true)}
+                        className="mt-2 w-full py-2 rounded-xl bg-[#3B82F6] text-white text-xs font-semibold"
+                      >
+                        Управление участниками
+                      </button>
+                    </div>
+                  )}
+                </div>
+
+                {/* Медиа */}
+                <div className="p-4">
+                  <div className="text-xs font-bold uppercase tracking-wider text-zinc-400 mb-3">Медиа</div>
+                  {mediaMessages.length === 0 ? (
+                    <div className="text-xs text-zinc-400">Пока нет изображений</div>
+                  ) : (
+                    <div className="grid grid-cols-3 gap-1.5">
+                      {mediaMessages.map((m) => (
+                        <img
+                          key={m.id}
+                          src={m.image}
+                          alt="media"
+                          onClick={() => setLightbox(m.image)}
+                          className="w-full h-20 object-cover rounded-lg cursor-pointer hover:opacity-90"
+                        />
+                      ))}
+                    </div>
+                  )}
+                </div>
+              </aside>
+            )}
+          </div>
+
+          {/* Модалка: Новый чат / Группа */}
+          {showNewChat && (
+            <div className="fixed inset-0 bg-black/40 z-50 flex items-center justify-center p-4">
+              <div className="w-full max-w-md bg-white rounded-2xl soft-shadow overflow-hidden flex flex-col max-h-[85dvh] animate-pop">
+                <div className="p-4 border-b border-zinc-100 flex items-center justify-between">
+                  <div className="font-bold text-zinc-900">Новый чат</div>
+                  <button onClick={() => setShowNewChat(false)} className="text-zinc-400 hover:text-zinc-600 p-1">
+                    <Icon name="x" size={20} />
+                  </button>
+                </div>
+                <div className="p-3 flex gap-1 bg-zinc-50">
+                  <button
+                    onClick={() => setNewChatTab("dm")}
+                    className={`flex-1 py-2 rounded-xl text-xs font-semibold ${newChatTab === "dm" ? "bg-white text-[#3B82F6] shadow-sm" : "text-zinc-500"}`}
+                  >
+                    Личный чат (1-на-1)
+                  </button>
+                  <button
+                    onClick={() => setNewChatTab("group")}
+                    className={`flex-1 py-2 rounded-xl text-xs font-semibold ${newChatTab === "group" ? "bg-white text-[#3B82F6] shadow-sm" : "text-zinc-500"}`}
+                  >
+                    Группа
+                  </button>
+                </div>
+
+                <div className="p-4 overflow-y-auto space-y-3">
+                  <input
+                    value={newChatSearch}
+                    onChange={(e) => setNewChatSearch(e.target.value)}
+                    placeholder="Поиск по нику или @логину..."
+                    className="w-full px-3 py-2.5 rounded-xl border border-zinc-200 text-sm outline-none focus:border-blue-400"
+                  />
+
+                  {newChatTab === "group" && (
+                    <input
+                      value={groupName}
+                      onChange={(e) => setGroupName(e.target.value)}
+                      placeholder="Название группы"
+                      maxLength={40}
+                      className="w-full px-3 py-2.5 rounded-xl border border-zinc-200 text-sm outline-none focus:border-blue-400"
+                    />
+                  )}
+
+                  <div className="space-y-1.5">
+                    {allOtherUsers.length === 0 && (
+                      <div className="text-xs text-zinc-400 text-center py-4">
+                        Других пользователей пока нет. Пригласите друга зарегистрироваться по той же ссылке.
+                      </div>
+                    )}
+                    {allOtherUsers.map((u) => {
+                      const checked = !!selectedGroupUsers[u.uid];
+                      return (
+                        <div
+                          key={u.uid}
+                          onClick={() => {
+                            if (newChatTab === "dm") {
+                              openDmWith(u.uid);
+                            } else {
+                              setSelectedGroupUsers((s) => ({ ...s, [u.uid]: !s[u.uid] }));
+                            }
+                          }}
+                          className={`flex items-center gap-3 p-2.5 rounded-xl cursor-pointer border transition ${
+                            checked ? "bg-blue-50 border-blue-300" : "hover:bg-zinc-50 border-transparent"
+                          }`}
+                        >
+                          <Avatar user={u} size="sm" />
+                          <div className="flex-1 min-w-0">
+                            <div className="text-sm font-semibold text-zinc-900 truncate">{u.nick}</div>
+                            <div className="text-xs text-zinc-500 truncate">@{u.username}</div>
+                          </div>
+                          {newChatTab === "group" && (
+                            <input
+                              type="checkbox"
+                              checked={checked}
+                              readOnly
+                              className="w-4 h-4 accent-[#3B82F6]"
+                            />
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {newChatTab === "group" && (
+                  <div className="p-4 border-t border-zinc-100 flex justify-end gap-2">
+                    <button
+                      onClick={() => setShowNewChat(false)}
+                      className="px-4 py-2 rounded-xl text-sm font-semibold text-zinc-500 hover:bg-zinc-100"
+                    >
+                      Отмена
+                    </button>
+                    <button
+                      onClick={createGroup}
+                      className="px-5 py-2 rounded-xl bg-[#3B82F6] hover:bg-blue-600 text-white text-sm font-semibold shadow-md shadow-blue-200"
+                    >
+                      Создать группу
+                    </button>
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
+
+          {/* Модалка: Настройки профиля */}
+          {showProfileModal && (
+            <div className="fixed inset-0 bg-black/40 z-50 flex items-center justify-center p-4">
+              <div className="w-full max-w-sm bg-white rounded-2xl soft-shadow p-5 animate-pop">
+                <div className="flex items-center justify-between mb-4">
+                  <h3 className="font-bold text-zinc-900">Мой профиль</h3>
+                  <button onClick={() => setShowProfileModal(false)} className="text-zinc-400 p-1">
+                    <Icon name="x" size={20} />
+                  </button>
+                </div>
+
+                <div className="flex flex-col items-center mb-4">
+                  <Avatar user={{ ...currentUser, avatarUrl: profileAvatar }} size="lg" />
+                  <div className="text-xs text-zinc-400 mt-2">@{currentUser.username}</div>
+                </div>
+
+                <div className="space-y-3">
+                  <div>
+                    <label className="block text-xs font-medium text-zinc-500 mb-1">Ник (может повторяться)</label>
+                    <input
+                      value={profileNick}
+                      onChange={(e) => setProfileNick(e.target.value)}
+                      maxLength={32}
+                      className="w-full px-3 py-2 rounded-xl border border-zinc-200 text-sm outline-none focus:border-blue-400"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-medium text-zinc-500 mb-1">О себе</label>
+                    <textarea
+                      value={profileBio}
+                      onChange={(e) => setProfileBio(e.target.value)}
+                      maxLength={150}
+                      rows={2}
+                      className="w-full px-3 py-2 rounded-xl border border-zinc-200 text-sm outline-none focus:border-blue-400 resize-none"
+                      placeholder="Немного информации о вас..."
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-medium text-zinc-500 mb-1">Ссылка на аватар</label>
+                    <input
+                      value={profileAvatar}
+                      onChange={(e) => setProfileAvatar(e.target.value)}
+                      placeholder="https://..."
+                      className="w-full px-3 py-2 rounded-xl border border-zinc-200 text-sm outline-none focus:border-blue-400"
+                    />
+                  </div>
+                </div>
+
+                <div className="flex gap-2 mt-5">
+                  <button
+                    onClick={() => signOut(auth)}
+                    className="flex-1 py-2.5 rounded-xl bg-red-50 text-red-600 text-sm font-semibold flex items-center justify-center gap-1.5 hover:bg-red-100"
+                  >
+                    <Icon name="logout" size={16} /> Выйти
+                  </button>
+                  <button
+                    onClick={saveProfile}
+                    className="flex-1 py-2.5 rounded-xl bg-[#3B82F6] text-white text-sm font-semibold hover:bg-blue-600"
+                  >
+                    Сохранить
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* Модалка: Участники и админы группы */}
+          {showMembersModal && activeChat?.type === "group" && (
+            <div className="fixed inset-0 bg-black/40 z-50 flex items-center justify-center p-4">
+              <div className="w-full max-w-md bg-white rounded-2xl soft-shadow max-h-[85dvh] flex flex-col overflow-hidden animate-pop">
+                <div className="p-4 border-b border-zinc-100 flex items-center justify-between">
+                  <div className="font-bold text-zinc-900">Участники группы</div>
+                  <button onClick={() => setShowMembersModal(false)} className="text-zinc-400 p-1">
+                    <Icon name="x" size={20} />
+                  </button>
+                </div>
+
+                <div className="p-4 overflow-y-auto space-y-2">
+                  {Object.keys(activeChat.members || {}).map((uid) => {
+                    const member = activeChat.members[uid];
+                    const u = getUser(uid);
+                    const memberIsAdmin = !!activeChat.admins?.[uid];
+                    return (
+                      <div key={uid} className="flex items-center justify-between gap-2 p-2 rounded-xl bg-zinc-50">
+                        <div className="flex items-center gap-2.5 min-w-0">
+                          <Avatar user={u} name={member.name} size="sm" />
+                          <div className="min-w-0">
+                            <div className="text-sm font-semibold text-zinc-900 truncate flex items-center gap-1.5">
+                              {u.nick || member.name}
+                              {memberIsAdmin && <span className="text-amber-500"><Icon name="crown" size={14} /></span>}
+                            </div>
+                            <div className="text-xs text-zinc-400 truncate">@{u.username || "user"}</div>
+                          </div>
+                        </div>
+                        {isAdmin && uid !== currentUser.uid && (
+                          <div className="flex items-center gap-1.5">
+                            {!memberIsAdmin && (
+                              <button
+                                onClick={async () => {
+                                  await update(ref(db, `chats/${activeChatId}/admins`), { [uid]: true });
+                                }}
+                                className="px-2 py-1 rounded-lg bg-blue-50 text-blue-600 text-xs font-semibold"
+                              >
+                                В админы
+                              </button>
+                            )}
+                            <button
+                              onClick={async () => {
+                                if (!confirm("Удалить участника?")) return;
+                                await remove(ref(db, `chats/${activeChatId}/members/${uid}`));
+                                await remove(ref(db, `chats/${activeChatId}/admins/${uid}`));
+                              }}
+                              className="px-2 py-1 rounded-lg bg-red-50 text-red-600 text-xs font-semibold"
+                            >
+                              Удалить
+                            </button>
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })}
+
+                  {isAdmin && (
+                    <>
+                      <div className="pt-3 text-xs font-bold text-zinc-400 uppercase">Добавить участников</div>
+                      {Object.values(usersMap)
+                        .filter((u) => !activeChat.members?.[u.uid])
+                        .map((u) => (
+                          <div key={u.uid} className="flex items-center justify-between p-2 rounded-xl border border-zinc-100">
+                            <div className="flex items-center gap-2">
+                              <Avatar user={u} size="sm" />
+                              <div>
+                                <div className="text-sm font-semibold">{u.nick}</div>
+                                <div className="text-xs text-zinc-400">@{u.username}</div>
+                              </div>
+                            </div>
+                            <button
+                              onClick={async () => {
+                                await update(ref(db, `chats/${activeChatId}/members/${u.uid}`), {
+                                  name: u.nick,
+                                  username: u.username,
+                                  joinedAt: Date.now()
+                                });
+                              }}
+                              className="px-3 py-1.5 rounded-lg bg-[#3B82F6] text-white text-xs font-semibold"
+                            >
+                              Добавить
+                            </button>
+                          </div>
+                        ))}
+                    </>
+                  )}
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* Лайтбокс для фото */}
+          {lightbox && (
+            <div
+              onClick={() => setLightbox(null)}
+              className="fixed inset-0 bg-black/85 z-[90] flex items-center justify-center p-4 cursor-zoom-out"
+            >
+              <img src={lightbox} alt="preview" className="max-w-full max-h-full rounded-xl" />
+            </div>
+          )}
+        </div>
+      );
     }
+
+    const root = ReactDOM.createRoot(document.getElementById("root"));
+    root.render(<App />);
   </script>
 </body>
 </html>
