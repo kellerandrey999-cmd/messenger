@@ -3,51 +3,63 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1" />
-  <title>Messenger</title>
+  <title>Pulse — Мессенджер</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <script src="https://cdn.tailwindcss.com"></script>
   <script>
     tailwind.config = {
+      darkMode: 'class',
       theme: {
         extend: {
           fontFamily: { sans: ['Inter', 'system-ui', 'sans-serif'] },
-          colors: { accent: '#3B82F6' }
+          colors: {
+            tg: {
+              blue: '#3390EC',
+              blueHover: '#2B7FD4',
+              darkBlue: '#2B5278',
+              darkBg: '#17212B',
+              darkChat: '#0E1621',
+              darkBubble: '#182533',
+              darkBorder: '#0C131A',
+            }
+          }
         }
       }
     };
   </script>
-
-  <!-- React и ReactDOM (UMD-сборки, глобальные переменные) -->
   <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
   <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
-
-  <!-- Babel Standalone (зафиксирована версия 7.x, чтобы избежать проблем с Babel 8) -->
   <script src="https://unpkg.com/@babel/standalone@7.29.7/babel.min.js"></script>
-
-  <!-- Firebase Compat SDK (глобальные переменные, без import) -->
   <script src="https://www.gstatic.com/firebasejs/13.5.1/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/13.5.1/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/13.5.1/firebase-database-compat.js"></script>
-
   <style>
     * { -webkit-tap-highlight-color: transparent; }
-    body { margin: 0; font-family: 'Inter', sans-serif; background: #fff; color: #111827; }
+    body { margin: 0; font-family: 'Inter', sans-serif; }
     .no-scrollbar::-webkit-scrollbar { display: none; }
     .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
-    .soft-shadow { box-shadow: 0 4px 20px -2px rgba(0,0,0,0.06); }
-    @keyframes pop { from { transform: scale(.95); opacity: 0 } to { transform: scale(1); opacity: 1 } }
-    .animate-pop { animation: pop .16s ease-out; }
+    .soft-shadow { box-shadow: 0 4px 20px -2px rgba(0,0,0,0.08); }
+    .chat-wallpaper {
+      background-color: #F1F5F9;
+      background-image: radial-gradient(#cbd5e1 1px, transparent 1px);
+      background-size: 20px 20px;
+    }
+    .dark .chat-wallpaper {
+      background-color: #0E1621;
+      background-image: radial-gradient(#1f2c3a 1px, transparent 1px);
+    }
+    @keyframes pop { from { transform: scale(.96); opacity: 0 } to { transform: scale(1); opacity: 1 } }
+    .animate-pop { animation: pop .14s ease-out; }
   </style>
 </head>
-<body>
+<body class="bg-white dark:bg-tg-darkChat text-zinc-900 dark:text-zinc-100 antialiased selection:bg-tg-blue selection:text-white">
   <div id="root"></div>
 
   <script type="text/babel" data-presets="env,react">
     const { useState, useEffect, useRef, useMemo, useCallback } = React;
 
-    // Инициализация Firebase через compat API
     const firebaseConfig = {
       apiKey: "AIzaSyCt5CnRFKR8dBCz1AGbbGoL1aLfk6tzylQ",
       authDomain: "messenger-beta-71a86.firebaseapp.com",
@@ -63,7 +75,6 @@
     const auth = firebase.auth();
     const db = firebase.database();
 
-    // Lucide-style SVG icons
     const ICONS = {
       send: <><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></>,
       paperclip: <path d="m21.44 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l8.57-8.57A4 4 0 1 1 18 8.84l-8.59 8.57a2 2 0 0 1-2.83-2.83l8.49-8.48"/>,
@@ -89,8 +100,11 @@
       image: <><rect width="18" height="18" x="3" y="3" rx="2" ry="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/></>,
       crown: <><path d="m2 4 3 12h14l3-12-6 7-4-7-4 7-6-7zm3 16h14"/></>,
       info: <><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></>,
-      userPlus: <><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><line x1="19" x2="19" y1="8" y2="14"/><line x1="22" x2="16" y1="11" y2="11"/></>,
-      copy: <><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></>
+      copy: <><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></>,
+      sun: <><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></>,
+      moon: <><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></>,
+      monitor: <><rect width="20" height="14" x="2" y="3" rx="2"/><line x1="8" x2="16" y1="21" y2="21"/><line x1="12" x2="12" y1="17" y2="21"/></>,
+      upload: <><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" x2="12" y1="3" y2="15"/></>
     };
 
     function Icon({ name, size = 20, className = "" }) {
@@ -128,7 +142,7 @@
     }
 
     function Avatar({ user, name, size = "md", group = false }) {
-      const s = size === "sm" ? "w-9 h-9 text-sm" : size === "lg" ? "w-20 h-20 text-2xl" : size === "xl" ? "w-28 h-28 text-4xl" : "w-12 h-12 text-base";
+      const s = size === "xs" ? "w-8 h-8 text-xs" : size === "sm" ? "w-9 h-9 text-sm" : size === "lg" ? "w-20 h-20 text-2xl" : size === "xl" ? "w-28 h-28 text-4xl" : "w-12 h-12 text-base";
       const label = (name || user?.nick || user?.username || "?").trim();
       const initial = label[0]?.toUpperCase() || "?";
       const avatarUrl = user?.avatarUrl;
@@ -138,7 +152,7 @@
           <img
             src={avatarUrl}
             alt={label}
-            className={`${s} rounded-full object-cover flex-shrink-0 border border-zinc-200`}
+            className={`${s} rounded-full object-cover flex-shrink-0 border border-zinc-200 dark:border-tg-darkBubble`}
             onError={(e) => { e.currentTarget.style.display = "none"; }}
           />
         );
@@ -181,7 +195,7 @@
 
     const EMOJIS = ["😀","😃","😄","😁","😆","😅","😂","🤣","😊","😍","😘","😎","🤔","🙃","😉","😇","🥳","😭","😡","👍","👎","👏","🙏","🔥","❤️","💙","💯","🎉","✅","❌","👀","🤝","🚀","✨","💬"];
 
-    function compressImage(file, maxSize = 900) {
+    function compressImage(file, maxSize = 900, quality = 0.78) {
       return new Promise((resolve, reject) => {
         const reader = new FileReader();
         reader.onload = (e) => {
@@ -197,7 +211,7 @@
             canvas.height = height;
             const ctx = canvas.getContext("2d");
             ctx.drawImage(img, 0, 0, width, height);
-            resolve(canvas.toDataURL("image/jpeg", 0.78));
+            resolve(canvas.toDataURL("image/jpeg", quality));
           };
           img.onerror = reject;
           img.src = e.target.result;
@@ -207,8 +221,12 @@
       });
     }
 
+    function cleanUsernameFn(v) {
+      return (v || "").trim().toLowerCase().replace(/[^a-z0-9_]/g, "");
+    }
+
     // === Экран входа / регистрации ===
-    function AuthScreen() {
+    function AuthScreen({ initialNotice }) {
       const [mode, setMode] = useState("login");
       const [username, setUsername] = useState("");
       const [password, setPassword] = useState("");
@@ -216,37 +234,53 @@
       const [bio, setBio] = useState("");
       const [avatarUrl, setAvatarUrl] = useState("");
       const [loading, setLoading] = useState(false);
-      const [error, setError] = useState("");
+      const [error, setError] = useState(initialNotice || "");
 
-      const cleanUsername = username.trim().toLowerCase().replace(/[^a-z0-9_]/g, "");
+      const cleanUsername = cleanUsernameFn(username);
+
+      async function handleAvatarFile(e) {
+        const file = e.target.files?.[0];
+        e.target.value = "";
+        if (!file) return;
+        if (!file.type.startsWith("image/")) return setError("Выберите изображение");
+        try {
+          const data = await compressImage(file, 320, 0.75);
+          setAvatarUrl(data);
+        } catch {
+          setError("Не удалось обработать изображение");
+        }
+      }
 
       async function handleSubmit(e) {
         e.preventDefault();
         setError("");
         if (cleanUsername.length < 3 || cleanUsername.length > 24) {
-          return setError("Логин должен быть от 3 до 24 символов (a-z, 0-9, _)");
+          return setError("Логин (@username) должен быть от 3 до 24 символов (a-z, 0-9, _)");
         }
         if (password.length < 6) {
           return setError("Пароль должен быть минимум 6 символов");
         }
         setLoading(true);
         try {
-          const email = `${cleanUsername}@messenger.app`;
-
           if (mode === "register") {
-            if (!nick.trim()) { setLoading(false); return setError("Введите отображаемое имя (ник)"); }
+            if (!nick.trim()) { setLoading(false); return setError("Введите отображаемое имя"); }
             const unameSnap = await db.ref("usernames/" + cleanUsername).once("value");
             if (unameSnap.exists()) {
               setLoading(false);
-              return setError("Этот логин уже занят. Выберите другой.");
+              return setError("Этот @username уже занят. Выберите другой.");
             }
-            const cred = await auth.createUserWithEmailAndPassword(email, password);
+
+            const authEmail = `${cleanUsername}@pulse.app`;
+            const cred = await auth.createUserWithEmailAndPassword(authEmail, password);
             const uid = cred.user.uid;
             await cred.user.updateProfile({ displayName: nick.trim() });
-            await db.ref("usernames/" + cleanUsername).set(uid);
+
+            await db.ref("usernames/" + cleanUsername).set({ uid, authEmail });
             await db.ref("users/" + uid).set({
+              schemaVersion: 2,
               uid,
               username: cleanUsername,
+              authEmail,
               nick: nick.trim().slice(0, 32),
               bio: bio.trim().slice(0, 150),
               avatarUrl: avatarUrl.trim(),
@@ -255,7 +289,12 @@
               createdAt: Date.now()
             });
           } else {
-            const cred = await auth.signInWithEmailAndPassword(email, password);
+            const unameSnap = await db.ref("usernames/" + cleanUsername).once("value");
+            let authEmail = `${cleanUsername}@pulse.app`;
+            if (unameSnap.exists() && unameSnap.val()?.authEmail) {
+              authEmail = unameSnap.val().authEmail;
+            }
+            const cred = await auth.signInWithEmailAndPassword(authEmail, password);
             await db.ref("users/" + cred.user.uid).update({
               online: true,
               lastSeen: Date.now()
@@ -273,30 +312,30 @@
       }
 
       return (
-        <div className="min-h-screen w-full flex items-center justify-center bg-gradient-to-br from-zinc-100 via-blue-50 to-indigo-100 p-4">
-          <div className="w-full max-w-md bg-white rounded-3xl soft-shadow border border-zinc-100 p-6 sm:p-8 animate-pop">
+        <div className="min-h-screen w-full flex items-center justify-center bg-gradient-to-br from-slate-100 via-blue-50 to-indigo-100 dark:from-tg-darkChat dark:via-tg-darkBg dark:to-tg-darkChat p-4">
+          <div className="w-full max-w-md bg-white dark:bg-tg-darkBg rounded-3xl soft-shadow border border-zinc-200/70 dark:border-tg-darkBubble p-6 sm:p-8 animate-pop">
             <div className="flex items-center gap-3 mb-6">
-              <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-blue-500 to-indigo-600 text-white flex items-center justify-center shadow-md">
+              <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-tg-blue to-indigo-600 text-white flex items-center justify-center shadow-md">
                 <Icon name="message" size={24} />
               </div>
               <div>
-                <h1 className="text-xl font-extrabold text-zinc-900 tracking-tight">Messenger</h1>
-                <p className="text-xs text-zinc-500">Быстрый и удобный веб-мессенджер</p>
+                <h1 className="text-xl font-extrabold tracking-tight">Pulse</h1>
+                <p className="text-xs text-zinc-500 dark:text-zinc-400">Быстрый, удобный и современный мессенджер</p>
               </div>
             </div>
 
-            <div className="flex bg-zinc-100 p-1 rounded-xl mb-5">
+            <div className="flex bg-zinc-100 dark:bg-tg-darkChat p-1 rounded-xl mb-5">
               <button
                 type="button"
                 onClick={() => { setMode("login"); setError(""); }}
-                className={`flex-1 py-2 text-sm font-semibold rounded-lg transition ${mode === "login" ? "bg-white text-zinc-900 shadow-sm" : "text-zinc-500"}`}
+                className={`flex-1 py-2 text-sm font-semibold rounded-lg transition ${mode === "login" ? "bg-white dark:bg-tg-darkBubble text-zinc-900 dark:text-white shadow-sm" : "text-zinc-500 dark:text-zinc-400"}`}
               >
                 Вход
               </button>
               <button
                 type="button"
                 onClick={() => { setMode("register"); setError(""); }}
-                className={`flex-1 py-2 text-sm font-semibold rounded-lg transition ${mode === "register" ? "bg-white text-zinc-900 shadow-sm" : "text-zinc-500"}`}
+                className={`flex-1 py-2 text-sm font-semibold rounded-lg transition ${mode === "register" ? "bg-white dark:bg-tg-darkBubble text-zinc-900 dark:text-white shadow-sm" : "text-zinc-500 dark:text-zinc-400"}`}
               >
                 Регистрация
               </button>
@@ -304,67 +343,75 @@
 
             <form onSubmit={handleSubmit} className="flex flex-col gap-3.5">
               <div>
-                <label className="block text-xs font-medium text-zinc-600 mb-1">Логин (уникальный @username)</label>
+                <label className="block text-xs font-medium text-zinc-600 dark:text-zinc-400 mb-1">Юзернейм (уникальный @username)</label>
                 <div className="relative">
                   <span className="absolute left-3 top-1/2 -translate-y-1/2 text-zinc-400 text-sm">@</span>
                   <input
                     value={username}
                     onChange={(e) => setUsername(e.target.value)}
-                    placeholder="andrey_999"
-                    className="w-full pl-7 pr-3 py-2.5 rounded-xl border border-zinc-200 focus:border-blue-500 focus:ring-2 focus:ring-blue-100 outline-none text-sm"
+                    placeholder="saig"
+                    className="w-full pl-7 pr-3 py-2.5 rounded-xl border border-zinc-200 dark:border-tg-darkBubble bg-white dark:bg-tg-darkChat focus:border-tg-blue focus:ring-2 focus:ring-blue-100 dark:focus:ring-tg-blue/20 outline-none text-sm"
                     autoCapitalize="none"
                     autoCorrect="off"
                   />
                 </div>
+                <p className="text-[11px] text-zinc-400 mt-1">Только латиница, цифры и _. Его можно будет поменять в настройках.</p>
               </div>
 
               {mode === "register" && (
                 <>
                   <div>
-                    <label className="block text-xs font-medium text-zinc-600 mb-1">Отображаемое имя (ник, может повторяться)</label>
+                    <label className="block text-xs font-medium text-zinc-600 dark:text-zinc-400 mb-1">Отображаемое имя (может повторяться)</label>
                     <input
                       value={nick}
                       onChange={(e) => setNick(e.target.value)}
                       placeholder="Андрей"
                       maxLength={32}
-                      className="w-full px-3 py-2.5 rounded-xl border border-zinc-200 focus:border-blue-500 focus:ring-2 focus:ring-blue-100 outline-none text-sm"
+                      className="w-full px-3 py-2.5 rounded-xl border border-zinc-200 dark:border-tg-darkBubble bg-white dark:bg-tg-darkChat focus:border-tg-blue outline-none text-sm"
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-medium text-zinc-600 mb-1">О себе (необязательно)</label>
+                    <label className="block text-xs font-medium text-zinc-600 dark:text-zinc-400 mb-1">О себе (необязательно)</label>
                     <input
                       value={bio}
                       onChange={(e) => setBio(e.target.value)}
                       placeholder="Люблю технологии и кофе"
                       maxLength={150}
-                      className="w-full px-3 py-2.5 rounded-xl border border-zinc-200 focus:border-blue-500 focus:ring-2 focus:ring-blue-100 outline-none text-sm"
+                      className="w-full px-3 py-2.5 rounded-xl border border-zinc-200 dark:border-tg-darkBubble bg-white dark:bg-tg-darkChat focus:border-tg-blue outline-none text-sm"
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-medium text-zinc-600 mb-1">Ссылка на аватар (необязательно)</label>
-                    <input
-                      value={avatarUrl}
-                      onChange={(e) => setAvatarUrl(e.target.value)}
-                      placeholder="https://..."
-                      className="w-full px-3 py-2.5 rounded-xl border border-zinc-200 focus:border-blue-500 focus:ring-2 focus:ring-blue-100 outline-none text-sm"
-                    />
+                    <label className="block text-xs font-medium text-zinc-600 dark:text-zinc-400 mb-1">Аватар (файл или ссылка)</label>
+                    <div className="flex gap-2 items-center">
+                      <Avatar user={{ nick: nick || "?", avatarUrl }} size="sm" />
+                      <input
+                        value={avatarUrl}
+                        onChange={(e) => setAvatarUrl(e.target.value)}
+                        placeholder="https://... или загрузите фото"
+                        className="flex-1 min-w-0 px-3 py-2.5 rounded-xl border border-zinc-200 dark:border-tg-darkBubble bg-white dark:bg-tg-darkChat focus:border-tg-blue outline-none text-sm"
+                      />
+                      <label className="px-3 py-2.5 rounded-xl bg-zinc-100 dark:bg-tg-darkBubble hover:bg-zinc-200 dark:hover:bg-zinc-700 cursor-pointer flex items-center justify-center flex-shrink-0" title="Загрузить с телефона">
+                        <Icon name="upload" size={18} />
+                        <input type="file" accept="image/*" className="hidden" onChange={handleAvatarFile} />
+                      </label>
+                    </div>
                   </div>
                 </>
               )}
 
               <div>
-                <label className="block text-xs font-medium text-zinc-600 mb-1">Пароль</label>
+                <label className="block text-xs font-medium text-zinc-600 dark:text-zinc-400 mb-1">Пароль</label>
                 <input
                   type="password"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="Минимум 6 символов"
-                  className="w-full px-3 py-2.5 rounded-xl border border-zinc-200 focus:border-blue-500 focus:ring-2 focus:ring-blue-100 outline-none text-sm"
+                  className="w-full px-3 py-2.5 rounded-xl border border-zinc-200 dark:border-tg-darkBubble bg-white dark:bg-tg-darkChat focus:border-tg-blue outline-none text-sm"
                 />
               </div>
 
               {error && (
-                <div className="text-xs text-red-600 bg-red-50 border border-red-100 rounded-xl px-3 py-2">
+                <div className="text-xs text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-950/40 border border-red-100 dark:border-red-900/50 rounded-xl px-3 py-2">
                   {error}
                 </div>
               )}
@@ -372,7 +419,7 @@
               <button
                 type="submit"
                 disabled={loading}
-                className="mt-1 w-full py-3 rounded-xl bg-[#3B82F6] hover:bg-blue-600 active:scale-[0.99] text-white font-semibold text-sm shadow-md shadow-blue-200 transition disabled:opacity-60"
+                className="mt-1 w-full py-3 rounded-xl bg-tg-blue hover:bg-tg-blueHover active:scale-[0.99] text-white font-semibold text-sm shadow-md shadow-blue-200 dark:shadow-none transition disabled:opacity-60"
               >
                 {loading ? "Подождите..." : mode === "login" ? "Войти в аккаунт" : "Создать аккаунт"}
               </button>
@@ -384,12 +431,14 @@
 
     // === Основное приложение ===
     function App() {
+      const [theme, setTheme] = useState(() => localStorage.getItem("pulse_theme") || "system");
       const [authReady, setAuthReady] = useState(false);
+      const [authNotice, setAuthNotice] = useState("");
       const [currentUser, setCurrentUser] = useState(null);
       const [usersMap, setUsersMap] = useState({});
       const [chatsMap, setChatsMap] = useState({});
       const [activeChatId, setActiveChatId] = useState(null);
-      const [folder, setFolder] = useState("all");
+      const [folder, setFolder] = useState("all"); // all | dm | group
       const [search, setSearch] = useState("");
       const [messages, setMessages] = useState([]);
       const [text, setText] = useState("");
@@ -399,16 +448,20 @@
       const [showRightPanel, setShowRightPanel] = useState(true);
       const [toasts, setToasts] = useState([]);
 
+      // Модалки
       const [showNewChat, setShowNewChat] = useState(false);
-      const [newChatTab, setNewChatTab] = useState("dm");
+      const [newChatTab, setNewChatTab] = useState("dm"); // dm | group
       const [newChatSearch, setNewChatSearch] = useState("");
       const [groupName, setGroupName] = useState("");
+      const [groupDesc, setGroupDesc] = useState("");
       const [selectedGroupUsers, setSelectedGroupUsers] = useState({});
 
       const [showProfileModal, setShowProfileModal] = useState(false);
+      const [profileUsername, setProfileUsername] = useState("");
       const [profileNick, setProfileNick] = useState("");
       const [profileBio, setProfileBio] = useState("");
       const [profileAvatar, setProfileAvatar] = useState("");
+      const [profileSaving, setProfileSaving] = useState(false);
 
       const [showMembersModal, setShowMembersModal] = useState(false);
       const [showChatMenu, setShowChatMenu] = useState(false);
@@ -419,15 +472,33 @@
 
       const messagesEndRef = useRef(null);
       const fileInputRef = useRef(null);
+      const avatarFileRef = useRef(null);
       const markedReadRef = useRef(new Set());
       const prevChatsRef = useRef({});
       const activeChatIdRef = useRef(null);
       const currentUserRef = useRef(null);
+      const usersMapRef = useRef({});
 
       activeChatIdRef.current = activeChatId;
       currentUserRef.current = currentUser;
+      usersMapRef.current = usersMap;
 
-      // Auth listener
+      // Применение темы
+      useEffect(() => {
+        localStorage.setItem("pulse_theme", theme);
+        const mq = window.matchMedia("(prefers-color-scheme: dark)");
+        const apply = () => {
+          const isDark = theme === "dark" || (theme === "system" && mq.matches);
+          document.documentElement.classList.toggle("dark", isDark);
+        };
+        apply();
+        if (theme === "system") {
+          mq.addEventListener("change", apply);
+          return () => mq.removeEventListener("change", apply);
+        }
+      }, [theme]);
+
+      // Auth listener с очисткой старых/анонимных сессий
       useEffect(() => {
         const unsub = auth.onAuthStateChanged(async (user) => {
           if (!user) {
@@ -435,30 +506,31 @@
             setAuthReady(true);
             return;
           }
+
+          if (user.isAnonymous) {
+            await auth.signOut();
+            setAuthNotice("Старые анонимные аккаунты отключены. Пожалуйста, войдите или зарегистрируйтесь.");
+            setCurrentUser(null);
+            setAuthReady(true);
+            return;
+          }
+
           try {
             const snap = await db.ref("users/" + user.uid).once("value");
-            let profile = snap.val();
-            if (!profile) {
-              profile = {
-                uid: user.uid,
-                username: "user" + user.uid.slice(0, 5),
-                nick: user.displayName || "Пользователь",
-                bio: "",
-                avatarUrl: "",
-                online: true,
-                lastSeen: Date.now()
-              };
-              await db.ref("users/" + user.uid).set(profile);
-            } else {
-              await db.ref("users/" + user.uid).update({ online: true, lastSeen: Date.now() });
+            const profile = snap.val();
+            if (!profile || profile.schemaVersion !== 2 || !profile.username) {
+              await auth.signOut();
+              setAuthNotice("Обнаружен старый аккаунт. Пожалуйста, зарегистрируйтесь заново в новой системе Pulse.");
+              setCurrentUser(null);
+              return;
             }
 
-            const onlineRef = db.ref(`users/${user.uid}/online`);
-            const lastSeenRef = db.ref(`users/${user.uid}/lastSeen`);
-            onlineRef.onDisconnect().set(false);
-            lastSeenRef.onDisconnect().set(Date.now());
+            await db.ref("users/" + user.uid).update({ online: true, lastSeen: Date.now() });
+            db.ref(`users/${user.uid}/online`).onDisconnect().set(false);
+            db.ref(`users/${user.uid}/lastSeen`).onDisconnect().set(Date.now());
 
             setCurrentUser(profile);
+            setProfileUsername(profile.username || "");
             setProfileNick(profile.nick || "");
             setProfileBio(profile.bio || "");
             setProfileAvatar(profile.avatarUrl || "");
@@ -493,7 +565,7 @@
               const prevMsgs = prev?.[cid]?.messages || {};
               Object.entries(msgs).forEach(([mid, m]) => {
                 if (!prevMsgs[mid] && m.uid !== myUid && cid !== activeChatIdRef.current) {
-                  const sender = usersMap[m.uid]?.nick || m.name || "Новый пользователь";
+                  const sender = usersMapRef.current[m.uid]?.nick || m.name || "Пользователь";
                   const title = chat.type === "group" ? (chat.name || "Группа") : sender;
                   const body = m.image ? "📷 Фото" : (m.text || "");
                   addToast(title, body, cid);
@@ -528,7 +600,7 @@
       }, [chatsMap, currentUser]);
 
       useEffect(() => {
-        document.title = (unreadTotal ? `(${unreadTotal}) ` : "") + "Messenger";
+        document.title = (unreadTotal ? `(${unreadTotal}) ` : "") + "Pulse";
       }, [unreadTotal]);
 
       // Подписка на сообщения активного чата
@@ -551,6 +623,7 @@
         messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
       }, [messages.length, activeChatId]);
 
+      // Отметка прочитанности
       useEffect(() => {
         if (!activeChatId || !currentUser || !messages.length) return;
         const updates = {};
@@ -579,7 +652,7 @@
         if (!chat || !currentUser) return "Чат";
         if (chat.type === "group") return chat.name || "Группа";
         const otherUid = Object.keys(chat.members || {}).find((id) => id !== currentUser.uid);
-        return otherUid ? (usersMap[otherUid]?.nick || "Пользователь") : "Личный чат";
+        return otherUid ? (usersMap[otherUid]?.nick || "Пользователь") : "Личный диалог";
       }, [currentUser, usersMap]);
 
       const getChatOtherUser = useCallback((chat) => {
@@ -614,7 +687,6 @@
       }, [chatsMap, currentUser, folder, search, getChatTitle]);
 
       const activeChat = activeChatId ? chatsMap[activeChatId] : null;
-
       const activeDmUser = activeChat ? getChatOtherUser(activeChat) : null;
       const activeTitle = activeChat ? getChatTitle(activeChat) : "";
       const activeStatus = activeChat
@@ -669,7 +741,7 @@
         await db.ref("chats/" + chatId).set({
           type: "group",
           name: groupName.trim().slice(0, 40),
-          description: "",
+          description: groupDesc.trim().slice(0, 150),
           members,
           admins: { [currentUser.uid]: true },
           createdBy: currentUser.uid,
@@ -677,6 +749,7 @@
         });
         setShowNewChat(false);
         setGroupName("");
+        setGroupDesc("");
         setSelectedGroupUsers({});
         openChat(chatId);
       }
@@ -735,7 +808,7 @@
         if (!file || !activeChatId || !currentUser) return;
         if (!file.type.startsWith("image/")) return alert("Можно отправлять только изображения");
         try {
-          const dataUrl = await compressImage(file);
+          const dataUrl = await compressImage(file, 900, 0.78);
           const ts = Date.now();
           const msgPayload = {
             uid: currentUser.uid,
@@ -775,17 +848,60 @@
         setMsgActionsId(null);
       }
 
+      async function handleProfileAvatarFile(e) {
+        const file = e.target.files?.[0];
+        e.target.value = "";
+        if (!file) return;
+        if (!file.type.startsWith("image/")) return alert("Выберите изображение");
+        try {
+          const data = await compressImage(file, 320, 0.75);
+          setProfileAvatar(data);
+        } catch {
+          alert("Не удалось обработать фото");
+        }
+      }
+
+      // Сохранение профиля + смена @username с проверкой уникальности
       async function saveProfile() {
-        if (!currentUser) return;
+        if (!currentUser || profileSaving) return;
+        const newUsername = cleanUsernameFn(profileUsername);
+        if (newUsername.length < 3 || newUsername.length > 24) {
+          return alert("Юзернейм (@username) должен быть от 3 до 24 символов (a-z, 0-9, _)");
+        }
         if (!profileNick.trim()) return alert("Ник не может быть пустым");
-        const data = {
-          nick: profileNick.trim().slice(0, 32),
-          bio: profileBio.trim().slice(0, 150),
-          avatarUrl: profileAvatar.trim()
-        };
-        await db.ref("users/" + currentUser.uid).update(data);
-        setCurrentUser((u) => ({ ...u, ...data }));
-        setShowProfileModal(false);
+
+        setProfileSaving(true);
+        try {
+          const oldUsername = currentUser.username;
+          if (newUsername !== oldUsername) {
+            const snap = await db.ref("usernames/" + newUsername).once("value");
+            if (snap.exists() && snap.val()?.uid !== currentUser.uid) {
+              setProfileSaving(false);
+              return alert(`Юзернейм @${newUsername} уже занят! Выберите другой.`);
+            }
+            const authEmail = currentUser.authEmail || `${oldUsername}@pulse.app`;
+            // Освобождаем старый и занимаем новый
+            if (oldUsername) {
+              await db.ref("usernames/" + oldUsername).remove();
+            }
+            await db.ref("usernames/" + newUsername).set({ uid: currentUser.uid, authEmail });
+          }
+
+          const data = {
+            username: newUsername,
+            nick: profileNick.trim().slice(0, 32),
+            bio: profileBio.trim().slice(0, 150),
+            avatarUrl: profileAvatar.trim()
+          };
+          await db.ref("users/" + currentUser.uid).update(data);
+          setCurrentUser((u) => ({ ...u, ...data }));
+          setShowProfileModal(false);
+          addToast("Профиль сохранён", `Ваш юзернейм: @${newUsername}`);
+        } catch (err) {
+          alert("Ошибка сохранения: " + (err.message || "попробуйте ещё раз"));
+        } finally {
+          setProfileSaving(false);
+        }
       }
 
       async function enableNotifications() {
@@ -800,14 +916,14 @@
 
       if (!authReady) {
         return (
-          <div className="min-h-screen flex items-center justify-center bg-zinc-50 text-zinc-500 text-sm">
-            Загрузка...
+          <div className="min-h-screen flex items-center justify-center bg-zinc-50 dark:bg-tg-darkChat text-zinc-500 text-sm">
+            Загрузка Pulse...
           </div>
         );
       }
 
       if (!currentUser) {
-        return <AuthScreen />;
+        return <AuthScreen initialNotice={authNotice} />;
       }
 
       const isAdmin = activeChat?.type === "group" && !!(activeChat.admins?.[currentUser.uid]);
@@ -821,45 +937,45 @@
         });
 
       const mediaMessages = messages.filter((m) => m.image).slice(-9).reverse();
-
       const filteredMessages = chatSearch.trim()
         ? messages.filter((m) => (m.text || "").toLowerCase().includes(chatSearch.toLowerCase()))
         : messages;
-
-      const profileUser = activeDmUser;
       const groupMembersCount = activeChat?.type === "group" ? Object.keys(activeChat.members || {}).length : 0;
 
       return (
-        <div className="h-[100dvh] w-full flex flex-col bg-white overflow-hidden">
+        <div className="h-[100dvh] w-full flex flex-col bg-white dark:bg-tg-darkBg overflow-hidden">
+          {/* Тосты */}
           <div className="fixed top-4 right-4 z-[100] flex flex-col gap-2 max-w-xs w-full pointer-events-none">
             {toasts.map((t) => (
               <div
                 key={t.id}
                 onClick={() => { if (t.chatId) openChat(t.chatId); }}
-                className="pointer-events-auto bg-white border border-zinc-200 soft-shadow rounded-2xl p-3 flex items-start gap-3 cursor-pointer animate-pop"
+                className="pointer-events-auto bg-white dark:bg-tg-darkBubble border border-zinc-200 dark:border-zinc-700 soft-shadow rounded-2xl p-3 flex items-start gap-3 cursor-pointer animate-pop"
               >
-                <div className="w-9 h-9 rounded-full bg-blue-500 text-white flex items-center justify-center flex-shrink-0">
+                <div className="w-9 h-9 rounded-full bg-tg-blue text-white flex items-center justify-center flex-shrink-0">
                   <Icon name="message" size={18} />
                 </div>
                 <div className="min-w-0 flex-1">
-                  <div className="text-sm font-semibold text-zinc-900 truncate">{t.title}</div>
-                  <div className="text-xs text-zinc-500 truncate">{t.body}</div>
+                  <div className="text-sm font-semibold truncate">{t.title}</div>
+                  <div className="text-xs text-zinc-500 dark:text-zinc-400 truncate">{t.body}</div>
                 </div>
               </div>
             ))}
           </div>
 
           <div className="flex-1 flex min-h-0">
-            <div className={`${activeChatId ? "hidden lg:flex" : "flex"} w-full lg:w-[380px] xl:w-[410px] flex-shrink-0 bg-[#F4F4F5] border-r border-zinc-200 min-h-0`}>
-              <aside className="w-16 flex-shrink-0 bg-[#ECECEE] border-r border-zinc-200/80 flex flex-col items-center py-3 gap-2">
+            {/* 1. Левая колонка */}
+            <div className={`${activeChatId ? "hidden lg:flex" : "flex"} w-full lg:w-[380px] xl:w-[410px] flex-shrink-0 bg-[#F4F4F5] dark:bg-tg-darkBg border-r border-zinc-200 dark:border-tg-darkBorder min-h-0`}>
+              {/* Панель папок */}
+              <aside className="w-16 flex-shrink-0 bg-[#ECECEE] dark:bg-tg-darkChat border-r border-zinc-200/80 dark:border-tg-darkBorder flex flex-col items-center py-3 gap-2">
                 <button
                   onClick={() => setFolder("all")}
                   title="Все чаты"
-                  className={`w-11 h-11 rounded-xl flex items-center justify-center transition relative ${folder === "all" ? "bg-white text-[#3B82F6] shadow-sm" : "text-zinc-500 hover:bg-white/60"}`}
+                  className={`w-11 h-11 rounded-xl flex items-center justify-center transition relative ${folder === "all" ? "bg-white dark:bg-tg-darkBubble text-tg-blue shadow-sm" : "text-zinc-500 dark:text-zinc-400 hover:bg-white/60 dark:hover:bg-tg-darkBubble/60"}`}
                 >
                   <Icon name="message" size={22} />
                   {unreadTotal > 0 && (
-                    <span className="absolute -top-1 -right-1 bg-[#3B82F6] text-white text-[10px] font-bold px-1.5 py-0.5 rounded-full min-w-[18px] text-center">
+                    <span className="absolute -top-1 -right-1 bg-tg-blue text-white text-[10px] font-bold px-1.5 py-0.5 rounded-full min-w-[18px] text-center">
                       {unreadTotal}
                     </span>
                   )}
@@ -867,49 +983,61 @@
                 <button
                   onClick={() => setFolder("dm")}
                   title="Личные"
-                  className={`w-11 h-11 rounded-xl flex items-center justify-center transition ${folder === "dm" ? "bg-white text-[#3B82F6] shadow-sm" : "text-zinc-500 hover:bg-white/60"}`}
+                  className={`w-11 h-11 rounded-xl flex items-center justify-center transition ${folder === "dm" ? "bg-white dark:bg-tg-darkBubble text-tg-blue shadow-sm" : "text-zinc-500 dark:text-zinc-400 hover:bg-white/60 dark:hover:bg-tg-darkBubble/60"}`}
                 >
                   <Icon name="user" size={22} />
                 </button>
                 <button
                   onClick={() => setFolder("group")}
                   title="Группы"
-                  className={`w-11 h-11 rounded-xl flex items-center justify-center transition ${folder === "group" ? "bg-white text-[#3B82F6] shadow-sm" : "text-zinc-500 hover:bg-white/60"}`}
+                  className={`w-11 h-11 rounded-xl flex items-center justify-center transition ${folder === "group" ? "bg-white dark:bg-tg-darkBubble text-tg-blue shadow-sm" : "text-zinc-500 dark:text-zinc-400 hover:bg-white/60 dark:hover:bg-tg-darkBubble/60"}`}
                 >
                   <Icon name="users" size={22} />
                 </button>
 
                 <div className="mt-auto flex flex-col items-center gap-2">
                   <button
+                    onClick={() => {
+                      const next = theme === "system" ? "light" : theme === "light" ? "dark" : "system";
+                      setTheme(next);
+                      addToast("Тема изменена", next === "light" ? "Светлая" : next === "dark" ? "Тёмная" : "Как на устройстве");
+                    }}
+                    title={`Тема: ${theme === "light" ? "Светлая" : theme === "dark" ? "Тёмная" : "Системная"}`}
+                    className="w-11 h-11 rounded-xl flex items-center justify-center text-zinc-500 dark:text-zinc-400 hover:bg-white/60 dark:hover:bg-tg-darkBubble/60 transition"
+                  >
+                    <Icon name={theme === "light" ? "sun" : theme === "dark" ? "moon" : "monitor"} size={20} />
+                  </button>
+                  <button
                     onClick={enableNotifications}
                     title="Уведомления"
-                    className="w-11 h-11 rounded-xl flex items-center justify-center text-zinc-500 hover:bg-white/60 transition"
+                    className="w-11 h-11 rounded-xl flex items-center justify-center text-zinc-500 dark:text-zinc-400 hover:bg-white/60 dark:hover:bg-tg-darkBubble/60 transition"
                   >
                     <Icon name="bell" size={20} />
                   </button>
                   <button
-                    onClick={() => setShowProfileModal(true)}
-                    title="Настройки"
-                    className={`w-11 h-11 rounded-xl flex items-center justify-center transition ${folder === "settings" ? "bg-white text-[#3B82F6] shadow-sm" : "text-zinc-500 hover:bg-white/60"}`}
+                    onClick={() => { setProfileUsername(currentUser.username || ""); setShowProfileModal(true); }}
+                    title="Настройки профиля"
+                    className="w-11 h-11 rounded-xl flex items-center justify-center text-zinc-500 dark:text-zinc-400 hover:bg-white/60 dark:hover:bg-tg-darkBubble/60 transition"
                   >
                     <Icon name="settings" size={21} />
                   </button>
                 </div>
               </aside>
 
-              <div className="flex-1 flex flex-col min-w-0 bg-[#F4F4F5]">
+              {/* Список чатов */}
+              <div className="flex-1 flex flex-col min-w-0">
                 <div className="px-4 pt-4 pb-3 flex items-center justify-between gap-2">
-                  <div className="flex items-center gap-2.5 min-w-0">
+                  <div className="flex items-center gap-2.5 min-w-0 cursor-pointer" onClick={() => { setProfileUsername(currentUser.username || ""); setShowProfileModal(true); }}>
                     <Avatar user={currentUser} size="sm" />
                     <div className="min-w-0">
-                      <div className="text-sm font-bold text-zinc-900 truncate">{currentUser.nick}</div>
-                      <div className="text-[11px] text-zinc-500 truncate">@{currentUser.username}</div>
+                      <div className="text-sm font-bold truncate">{currentUser.nick}</div>
+                      <div className="text-[11px] text-zinc-500 dark:text-zinc-400 truncate">@{currentUser.username}</div>
                     </div>
                   </div>
                   <button
                     onClick={() => { setShowNewChat(true); setNewChatTab("dm"); setNewChatSearch(""); }}
-                    className="w-10 h-10 rounded-full bg-[#3B82F6] hover:bg-blue-600 text-white flex items-center justify-center shadow-md shadow-blue-200 transition flex-shrink-0"
-                    title="Новый чат / Группа"
+                    className="w-10 h-10 rounded-full bg-tg-blue hover:bg-tg-blueHover text-white flex items-center justify-center shadow-md shadow-blue-200 dark:shadow-none transition flex-shrink-0"
+                    title="Новый чат / группа"
                   >
                     <Icon name="plus" size={20} />
                   </button>
@@ -924,7 +1052,7 @@
                       value={search}
                       onChange={(e) => setSearch(e.target.value)}
                       placeholder="Поиск чатов..."
-                      className="w-full pl-9 pr-3 py-2.5 rounded-xl bg-white border border-zinc-200/80 focus:border-blue-400 outline-none text-sm shadow-sm"
+                      className="w-full pl-9 pr-3 py-2.5 rounded-xl bg-white dark:bg-tg-darkChat border border-zinc-200/80 dark:border-tg-darkBorder focus:border-tg-blue outline-none text-sm shadow-sm"
                     />
                   </div>
                 </div>
@@ -932,12 +1060,9 @@
                 <div className="flex-1 overflow-y-auto px-2 pb-3 space-y-1">
                   {myChats.length === 0 && (
                     <div className="text-center text-zinc-400 text-sm py-12 px-4">
-                      {folder === "group" ? "Групп пока нет" : folder === "dm" ? "Личных чатов пока нет" : "Чатов пока нет"}
-                      <button
-                        onClick={() => setShowNewChat(true)}
-                        className="block mx-auto mt-3 text-[#3B82F6] font-semibold text-sm"
-                      >
-                        Начать новый чат
+                      {folder === "group" ? "Групп пока нет" : folder === "dm" ? "Личных диалогов пока нет" : "Чатов пока нет"}
+                      <button onClick={() => setShowNewChat(true)} className="block mx-auto mt-3 text-tg-blue font-semibold text-sm">
+                        Начать новый диалог
                       </button>
                     </div>
                   )}
@@ -956,8 +1081,8 @@
                         onClick={() => openChat(id)}
                         className={`w-full text-left flex items-center gap-3 p-2.5 rounded-xl transition ${
                           active
-                            ? "bg-[#E8F1FF] border-l-4 border-[#3B82F6]"
-                            : "hover:bg-white/80 border-l-4 border-transparent"
+                            ? "bg-[#E8F1FF] dark:bg-tg-darkBubble border-l-4 border-tg-blue"
+                            : "hover:bg-white/80 dark:hover:bg-tg-darkBubble/50 border-l-4 border-transparent"
                         }`}
                       >
                         <div className="relative flex-shrink-0">
@@ -967,20 +1092,20 @@
                             <Avatar user={other} size="md" />
                           )}
                           {other?.online && (
-                            <span className="absolute bottom-0 right-0 w-3 h-3 bg-emerald-500 border-2 border-white rounded-full" />
+                            <span className="absolute bottom-0 right-0 w-3 h-3 bg-emerald-500 border-2 border-white dark:border-tg-darkBg rounded-full" />
                           )}
                         </div>
                         <div className="flex-1 min-w-0">
                           <div className="flex items-center justify-between gap-2">
-                            <span className="font-semibold text-zinc-900 text-sm truncate">{title}</span>
+                            <span className="font-semibold text-sm truncate">{title}</span>
                             <span className="text-[11px] text-zinc-400 flex-shrink-0">
                               {lastMsg ? formatTime(lastMsg.ts) : ""}
                             </span>
                           </div>
                           <div className="flex items-center justify-between gap-2 mt-0.5">
-                            <span className="text-xs text-zinc-500 truncate">{preview}</span>
+                            <span className="text-xs text-zinc-500 dark:text-zinc-400 truncate">{preview}</span>
                             {unread > 0 && (
-                              <span className="bg-[#3B82F6] text-white text-[11px] font-bold px-2 py-0.5 rounded-full min-w-[20px] text-center flex-shrink-0">
+                              <span className="bg-tg-blue text-white text-[11px] font-bold px-2 py-0.5 rounded-full min-w-[20px] text-center flex-shrink-0">
                                 {unread}
                               </span>
                             )}
@@ -993,24 +1118,25 @@
               </div>
             </div>
 
-            <div className={`${activeChatId ? "flex" : "hidden lg:flex"} flex-1 flex-col min-w-0 bg-white relative`}>
+            {/* 2. Центральная панель */}
+            <div className={`${activeChatId ? "flex" : "hidden lg:flex"} flex-1 flex-col min-w-0 bg-white dark:bg-tg-darkChat relative`}>
               {!activeChat ? (
                 <div className="flex-1 flex flex-col items-center justify-center text-zinc-400 gap-3 p-6">
-                  <div className="w-20 h-20 rounded-3xl bg-zinc-100 flex items-center justify-center text-zinc-400">
+                  <div className="w-20 h-20 rounded-3xl bg-zinc-100 dark:bg-tg-darkBg flex items-center justify-center text-tg-blue">
                     <Icon name="message" size={36} />
                   </div>
-                  <div className="text-base font-semibold text-zinc-600">Выберите чат</div>
+                  <div className="text-base font-semibold text-zinc-600 dark:text-zinc-300">Pulse</div>
                   <div className="text-sm text-zinc-400 text-center max-w-xs">
-                    Откройте существующую переписку слева или начните новый диалог / группу.
+                    Выберите чат слева или начните личный диалог / создайте группу.
                   </div>
                 </div>
               ) : (
                 <>
-                  <header className="h-16 px-3 sm:px-4 border-b border-zinc-200 flex items-center justify-between gap-2 bg-white/95 backdrop-blur z-20 flex-shrink-0">
+                  <header className="h-16 px-3 sm:px-4 border-b border-zinc-200 dark:border-tg-darkBorder flex items-center justify-between gap-2 bg-white/95 dark:bg-tg-darkBg backdrop-blur z-20 flex-shrink-0">
                     <div className="flex items-center gap-2.5 min-w-0">
                       <button
                         onClick={() => setActiveChatId(null)}
-                        className="lg:hidden w-9 h-9 rounded-full hover:bg-zinc-100 flex items-center justify-center text-zinc-600"
+                        className="lg:hidden w-9 h-9 rounded-full hover:bg-zinc-100 dark:hover:bg-tg-darkBubble flex items-center justify-center text-zinc-600 dark:text-zinc-300"
                       >
                         <Icon name="back" size={22} />
                       </button>
@@ -1021,12 +1147,12 @@
                           <Avatar user={activeDmUser} size="sm" />
                         )}
                         {activeDmUser?.online && (
-                          <span className="absolute bottom-0 right-0 w-2.5 h-2.5 bg-emerald-500 border-2 border-white rounded-full" />
+                          <span className="absolute bottom-0 right-0 w-2.5 h-2.5 bg-emerald-500 border-2 border-white dark:border-tg-darkBg rounded-full" />
                         )}
                       </div>
                       <div className="min-w-0 cursor-pointer" onClick={() => setShowRightPanel((v) => !v)}>
-                        <div className="font-bold text-zinc-900 text-sm sm:text-base truncate">{activeTitle}</div>
-                        <div className={`text-xs truncate ${activeDmUser?.online ? "text-[#3B82F6]" : "text-zinc-400"}`}>
+                        <div className="font-bold text-sm sm:text-base truncate">{activeTitle}</div>
+                        <div className={`text-xs truncate ${activeDmUser?.online ? "text-tg-blue" : "text-zinc-400"}`}>
                           {activeStatus}
                         </div>
                       </div>
@@ -1035,28 +1161,21 @@
                     <div className="flex items-center gap-1 flex-shrink-0">
                       <button
                         onClick={() => addToast("Звонок", "Голосовые звонки в разработке")}
-                        className="w-9 h-9 rounded-full hover:bg-zinc-100 flex items-center justify-center text-zinc-500"
+                        className="w-9 h-9 rounded-full hover:bg-zinc-100 dark:hover:bg-tg-darkBubble flex items-center justify-center text-zinc-500 dark:text-zinc-400"
                         title="Позвонить"
                       >
                         <Icon name="phone" size={19} />
                       </button>
                       <button
-                        onClick={() => addToast("Видеозвонок", "Видеозвонки в разработке")}
-                        className="w-9 h-9 rounded-full hover:bg-zinc-100 flex items-center justify-center text-zinc-500 hidden sm:flex"
-                        title="Видеозвонок"
-                      >
-                        <Icon name="video" size={19} />
-                      </button>
-                      <button
                         onClick={() => setShowChatSearch((v) => !v)}
-                        className="w-9 h-9 rounded-full hover:bg-zinc-100 flex items-center justify-center text-zinc-500"
+                        className="w-9 h-9 rounded-full hover:bg-zinc-100 dark:hover:bg-tg-darkBubble flex items-center justify-center text-zinc-500 dark:text-zinc-400"
                         title="Поиск в чате"
                       >
                         <Icon name="search" size={19} />
                       </button>
                       <button
                         onClick={() => setShowRightPanel((v) => !v)}
-                        className="w-9 h-9 rounded-full hover:bg-zinc-100 flex items-center justify-center text-zinc-500"
+                        className="w-9 h-9 rounded-full hover:bg-zinc-100 dark:hover:bg-tg-darkBubble flex items-center justify-center text-zinc-500 dark:text-zinc-400"
                         title="Информация"
                       >
                         <Icon name="info" size={19} />
@@ -1064,23 +1183,23 @@
                       <div className="relative">
                         <button
                           onClick={() => setShowChatMenu((v) => !v)}
-                          className="w-9 h-9 rounded-full hover:bg-zinc-100 flex items-center justify-center text-zinc-500"
+                          className="w-9 h-9 rounded-full hover:bg-zinc-100 dark:hover:bg-tg-darkBubble flex items-center justify-center text-zinc-500 dark:text-zinc-400"
                         >
                           <Icon name="more" size={19} />
                         </button>
                         {showChatMenu && (
-                          <div className="absolute right-0 top-11 w-52 bg-white border border-zinc-200 rounded-xl soft-shadow p-1.5 z-50 animate-pop">
+                          <div className="absolute right-0 top-11 w-52 bg-white dark:bg-tg-darkBubble border border-zinc-200 dark:border-zinc-700 rounded-xl soft-shadow p-1.5 z-50 animate-pop">
                             {activeChat.type === "group" && (
                               <button
                                 onClick={() => { setShowMembersModal(true); setShowChatMenu(false); }}
-                                className="w-full text-left px-3 py-2 rounded-lg hover:bg-zinc-50 text-sm flex items-center gap-2"
+                                className="w-full text-left px-3 py-2 rounded-lg hover:bg-zinc-50 dark:hover:bg-zinc-700/60 text-sm flex items-center gap-2"
                               >
                                 <Icon name="users" size={16} /> Участники и админы
                               </button>
                             )}
                             <button
                               onClick={() => { enableNotifications(); setShowChatMenu(false); }}
-                              className="w-full text-left px-3 py-2 rounded-lg hover:bg-zinc-50 text-sm flex items-center gap-2"
+                              className="w-full text-left px-3 py-2 rounded-lg hover:bg-zinc-50 dark:hover:bg-zinc-700/60 text-sm flex items-center gap-2"
                             >
                               <Icon name="bell" size={16} /> Уведомления
                             </button>
@@ -1091,7 +1210,7 @@
                                   await db.ref(`chats/${activeChatId}/members/${currentUser.uid}`).remove();
                                   setActiveChatId(null);
                                 }}
-                                className="w-full text-left px-3 py-2 rounded-lg hover:bg-red-50 text-red-600 text-sm flex items-center gap-2"
+                                className="w-full text-left px-3 py-2 rounded-lg hover:bg-red-50 dark:hover:bg-red-950/50 text-red-600 text-sm flex items-center gap-2"
                               >
                                 <Icon name="logout" size={16} /> Выйти из группы
                               </button>
@@ -1103,7 +1222,7 @@
                   </header>
 
                   {showChatSearch && (
-                    <div className="px-4 py-2 border-b border-zinc-100 bg-zinc-50 flex items-center gap-2">
+                    <div className="px-4 py-2 border-b border-zinc-100 dark:border-tg-darkBorder bg-zinc-50 dark:bg-tg-darkBg flex items-center gap-2">
                       <Icon name="search" size={16} className="text-zinc-400" />
                       <input
                         value={chatSearch}
@@ -1117,7 +1236,8 @@
                     </div>
                   )}
 
-                  <div className="flex-1 overflow-y-auto px-3 sm:px-6 py-4 bg-[#F8FAFC] space-y-3">
+                  {/* Сообщения */}
+                  <div className="flex-1 overflow-y-auto px-3 sm:px-6 py-4 chat-wallpaper space-y-2.5">
                     {filteredMessages.length === 0 && (
                       <div className="text-center text-zinc-400 text-sm py-10">
                         Сообщений пока нет. Напишите первое сообщение!
@@ -1137,28 +1257,28 @@
                         <React.Fragment key={m.id}>
                           {showDate && (
                             <div className="flex justify-center my-3">
-                              <span className="text-[11px] font-medium text-zinc-500 bg-white/90 border border-zinc-200/70 px-3 py-1 rounded-full shadow-sm">
+                              <span className="text-[11px] font-medium text-zinc-500 dark:text-zinc-300 bg-white/90 dark:bg-tg-darkBubble px-3 py-1 rounded-full shadow-sm">
                                 {formatDateLabel(m.ts)}
                               </span>
                             </div>
                           )}
 
                           <div className={`flex ${isMe ? "justify-end" : "justify-start"} group relative`}>
-                            <div className={`max-w-[85%] sm:max-w-[70%] relative`}>
+                            <div className="max-w-[88%] sm:max-w-[70%] relative">
                               <div
                                 onDoubleClick={() => { setReplyingTo(m); setEditingMsg(null); }}
-                                className={`px-3.5 py-2.5 rounded-xl text-sm shadow-sm relative ${
+                                className={`px-3.5 py-2 rounded-2xl text-sm shadow-sm relative ${
                                   isMe
-                                    ? "bg-[#3B82F6] text-white rounded-br-md"
-                                    : "bg-white text-zinc-900 border border-zinc-200/80 rounded-bl-md"
+                                    ? "bg-tg-blue dark:bg-tg-darkBlue text-white rounded-br-sm"
+                                    : "bg-white dark:bg-tg-darkBubble text-zinc-900 dark:text-zinc-100 border border-zinc-200/70 dark:border-tg-darkBorder rounded-bl-sm"
                                 }`}
                               >
                                 {!isMe && activeChat.type === "group" && (
-                                  <div className="text-xs font-bold text-[#3B82F6] mb-1">{senderName}</div>
+                                  <div className="text-xs font-bold text-tg-blue dark:text-blue-300 mb-1">{senderName}</div>
                                 )}
 
                                 {m.replyTo && (
-                                  <div className={`mb-1.5 px-2.5 py-1.5 rounded-lg text-xs border-l-2 ${isMe ? "bg-blue-600/40 border-white/70 text-blue-50" : "bg-zinc-100 border-[#3B82F6] text-zinc-600"}`}>
+                                  <div className={`mb-1.5 px-2.5 py-1.5 rounded-lg text-xs border-l-2 ${isMe ? "bg-black/15 border-white/70 text-blue-50" : "bg-zinc-100 dark:bg-tg-darkChat border-tg-blue text-zinc-600 dark:text-zinc-300"}`}>
                                     <div className="font-semibold truncate">{m.replyTo.name}</div>
                                     <div className="truncate opacity-90">{m.replyTo.text}</div>
                                   </div>
@@ -1188,26 +1308,27 @@
                                 </div>
                               </div>
 
+                              {/* Кнопка меню сообщения (доступна на мобильных и ПК) */}
                               <button
                                 onClick={() => setMsgActionsId(msgActionsId === m.id ? null : m.id)}
-                                className={`absolute top-1 ${isMe ? "-left-8" : "-right-8"} w-7 h-7 rounded-full bg-white border border-zinc-200 text-zinc-500 hidden group-hover:flex items-center justify-center shadow-sm`}
-                                title="Действия"
+                                className={`absolute -top-2 ${isMe ? "-left-7" : "-right-7"} w-7 h-7 rounded-full bg-white dark:bg-tg-darkBg border border-zinc-200 dark:border-zinc-700 text-zinc-500 flex items-center justify-center shadow-sm opacity-80 hover:opacity-100`}
+                                title="Действия с сообщением"
                               >
                                 <Icon name="more" size={14} />
                               </button>
 
                               {msgActionsId === m.id && (
-                                <div className={`absolute z-40 top-8 ${isMe ? "right-0" : "left-0"} bg-white border border-zinc-200 rounded-xl soft-shadow p-1 w-44 animate-pop`}>
+                                <div className={`absolute z-40 top-7 ${isMe ? "right-0" : "left-0"} bg-white dark:bg-tg-darkBubble border border-zinc-200 dark:border-zinc-700 rounded-xl soft-shadow p-1 w-44 animate-pop`}>
                                   <button
                                     onClick={() => { setReplyingTo(m); setEditingMsg(null); setMsgActionsId(null); }}
-                                    className="w-full text-left px-2.5 py-2 text-xs rounded-lg hover:bg-zinc-50 flex items-center gap-2"
+                                    className="w-full text-left px-2.5 py-2 text-xs rounded-lg hover:bg-zinc-50 dark:hover:bg-zinc-700/60 flex items-center gap-2"
                                   >
                                     <Icon name="reply" size={14} /> Ответить
                                   </button>
                                   {isMe && m.text && !m.image && (
                                     <button
                                       onClick={() => { setEditingMsg(m); setText(m.text); setReplyingTo(null); setMsgActionsId(null); }}
-                                      className="w-full text-left px-2.5 py-2 text-xs rounded-lg hover:bg-zinc-50 flex items-center gap-2"
+                                      className="w-full text-left px-2.5 py-2 text-xs rounded-lg hover:bg-zinc-50 dark:hover:bg-zinc-700/60 flex items-center gap-2"
                                     >
                                       <Icon name="edit" size={14} /> Редактировать
                                     </button>
@@ -1215,7 +1336,7 @@
                                   {m.text && (
                                     <button
                                       onClick={() => { navigator.clipboard?.writeText(m.text); setMsgActionsId(null); }}
-                                      className="w-full text-left px-2.5 py-2 text-xs rounded-lg hover:bg-zinc-50 flex items-center gap-2"
+                                      className="w-full text-left px-2.5 py-2 text-xs rounded-lg hover:bg-zinc-50 dark:hover:bg-zinc-700/60 flex items-center gap-2"
                                     >
                                       <Icon name="copy" size={14} /> Копировать
                                     </button>
@@ -1223,7 +1344,7 @@
                                   {(isMe || isAdmin) && (
                                     <button
                                       onClick={() => deleteMessage(m.id)}
-                                      className="w-full text-left px-2.5 py-2 text-xs rounded-lg hover:bg-red-50 text-red-600 flex items-center gap-2"
+                                      className="w-full text-left px-2.5 py-2 text-xs rounded-lg hover:bg-red-50 dark:hover:bg-red-950/40 text-red-600 dark:text-red-400 flex items-center gap-2"
                                     >
                                       <Icon name="trash" size={14} /> Удалить
                                     </button>
@@ -1238,20 +1359,21 @@
                     <div ref={messagesEndRef} />
                   </div>
 
-                  <div className="border-t border-zinc-200 bg-white px-3 sm:px-4 py-2.5 flex-shrink-0">
+                  {/* Подвал чата */}
+                  <div className="border-t border-zinc-200 dark:border-tg-darkBorder bg-white dark:bg-tg-darkBg px-3 sm:px-4 py-2.5 flex-shrink-0">
                     {(replyingTo || editingMsg) && (
-                      <div className="mb-2 px-3 py-2 rounded-xl bg-zinc-50 border-l-4 border-[#3B82F6] flex items-center justify-between gap-2 text-xs">
+                      <div className="mb-2 px-3 py-2 rounded-xl bg-zinc-50 dark:bg-tg-darkBubble border-l-4 border-tg-blue flex items-center justify-between gap-2 text-xs">
                         <div className="min-w-0">
-                          <div className="font-semibold text-[#3B82F6]">
+                          <div className="font-semibold text-tg-blue">
                             {editingMsg ? "Редактирование сообщения" : `Ответ: ${replyingTo.name || "Пользователь"}`}
                           </div>
-                          <div className="text-zinc-500 truncate">
+                          <div className="text-zinc-500 dark:text-zinc-400 truncate">
                             {(editingMsg || replyingTo)?.image ? "📷 Фото" : (editingMsg || replyingTo)?.text}
                           </div>
                         </div>
                         <button
                           onClick={() => { setReplyingTo(null); setEditingMsg(null); if (editingMsg) setText(""); }}
-                          className="text-zinc-400 hover:text-zinc-700 p-1"
+                          className="text-zinc-400 hover:text-zinc-700 dark:hover:text-zinc-200 p-1"
                         >
                           <Icon name="x" size={16} />
                         </button>
@@ -1259,7 +1381,7 @@
                     )}
 
                     {showEmoji && (
-                      <div className="mb-2 p-2.5 bg-zinc-50 border border-zinc-200 rounded-xl grid grid-cols-8 gap-1.5 animate-pop">
+                      <div className="mb-2 p-2.5 bg-zinc-50 dark:bg-tg-darkBubble border border-zinc-200 dark:border-zinc-700 rounded-xl grid grid-cols-8 gap-1.5 animate-pop">
                         {EMOJIS.map((em) => (
                           <button
                             key={em}
@@ -1274,17 +1396,11 @@
                     )}
 
                     <form onSubmit={handleSend} className="flex items-center gap-2">
-                      <input
-                        ref={fileInputRef}
-                        type="file"
-                        accept="image/*"
-                        className="hidden"
-                        onChange={handleFileChange}
-                      />
+                      <input ref={fileInputRef} type="file" accept="image/*" className="hidden" onChange={handleFileChange} />
                       <button
                         type="button"
                         onClick={() => fileInputRef.current?.click()}
-                        className="w-10 h-10 rounded-full hover:bg-zinc-100 flex items-center justify-center text-zinc-500 flex-shrink-0"
+                        className="w-10 h-10 rounded-full hover:bg-zinc-100 dark:hover:bg-tg-darkBubble flex items-center justify-center text-zinc-500 dark:text-zinc-400 flex-shrink-0"
                         title="Прикрепить картинку"
                       >
                         <Icon name="paperclip" size={20} />
@@ -1293,7 +1409,7 @@
                       <button
                         type="button"
                         onClick={() => setShowEmoji((v) => !v)}
-                        className={`w-10 h-10 rounded-full hover:bg-zinc-100 flex items-center justify-center flex-shrink-0 ${showEmoji ? "text-[#3B82F6]" : "text-zinc-500"}`}
+                        className={`w-10 h-10 rounded-full hover:bg-zinc-100 dark:hover:bg-tg-darkBubble flex items-center justify-center flex-shrink-0 ${showEmoji ? "text-tg-blue" : "text-zinc-500 dark:text-zinc-400"}`}
                         title="Эмодзи"
                       >
                         <Icon name="smile" size={20} />
@@ -1303,12 +1419,12 @@
                         value={text}
                         onChange={(e) => setText(e.target.value)}
                         placeholder="Написать сообщение..."
-                        className="flex-1 min-w-0 px-4 py-2.5 rounded-2xl bg-zinc-100 focus:bg-white border border-transparent focus:border-blue-400 outline-none text-sm transition"
+                        className="flex-1 min-w-0 px-4 py-2.5 rounded-2xl bg-zinc-100 dark:bg-tg-darkBubble border border-transparent focus:border-tg-blue outline-none text-sm transition"
                       />
 
                       <button
                         type="submit"
-                        className="w-11 h-11 rounded-full bg-[#3B82F6] hover:bg-blue-600 text-white flex items-center justify-center shadow-md shadow-blue-200 flex-shrink-0 transition"
+                        className="w-11 h-11 rounded-full bg-tg-blue hover:bg-tg-blueHover text-white flex items-center justify-center shadow-md shadow-blue-200 dark:shadow-none flex-shrink-0 transition"
                         title="Отправить"
                       >
                         <Icon name={editingMsg ? "check" : "send"} size={19} />
@@ -1319,24 +1435,25 @@
               )}
             </div>
 
+            {/* 3. Правая панель */}
             {activeChat && showRightPanel && (
-              <aside className="hidden xl:flex w-[320px] flex-shrink-0 border-l border-zinc-200 bg-white flex-col overflow-y-auto">
-                <div className="p-5 flex flex-col items-center text-center border-b border-zinc-100">
+              <aside className="hidden xl:flex w-[320px] flex-shrink-0 border-l border-zinc-200 dark:border-tg-darkBorder bg-white dark:bg-tg-darkBg flex-col overflow-y-auto">
+                <div className="p-5 flex flex-col items-center text-center border-b border-zinc-100 dark:border-tg-darkBorder">
                   {activeChat.type === "group" ? (
                     <Avatar name={activeTitle} group size="xl" />
                   ) : (
                     <Avatar user={activeDmUser} size="xl" />
                   )}
-                  <div className="mt-3 font-bold text-zinc-900 text-lg">{activeTitle}</div>
+                  <div className="mt-3 font-bold text-lg">{activeTitle}</div>
                   {activeChat.type === "dm" ? (
                     <>
-                      <div className="text-xs text-zinc-500">@{activeDmUser?.username || "user"}</div>
-                      <div className={`text-xs mt-1 font-medium ${activeDmUser?.online ? "text-[#3B82F6]" : "text-zinc-400"}`}>
+                      <div className="text-xs text-zinc-500 dark:text-zinc-400">@{activeDmUser?.username || "user"}</div>
+                      <div className={`text-xs mt-1 font-medium ${activeDmUser?.online ? "text-tg-blue" : "text-zinc-400"}`}>
                         {lastSeenText(activeDmUser)}
                       </div>
                     </>
                   ) : (
-                    <div className="text-xs text-zinc-500 mt-1">
+                    <div className="text-xs text-zinc-500 dark:text-zinc-400 mt-1">
                       Группа · {groupMembersCount} участников
                     </div>
                   )}
@@ -1344,44 +1461,50 @@
                   <div className="flex gap-2 mt-4">
                     <button
                       onClick={() => addToast("Звонок", "Звонки в разработке")}
-                      className="px-4 py-2 rounded-xl bg-zinc-100 hover:bg-zinc-200 text-zinc-700 text-xs font-semibold flex items-center gap-1.5"
+                      className="px-4 py-2 rounded-xl bg-zinc-100 dark:bg-tg-darkBubble hover:bg-zinc-200 dark:hover:bg-zinc-700 text-xs font-semibold flex items-center gap-1.5"
                     >
                       <Icon name="phone" size={15} /> Звонок
                     </button>
                     <button
                       onClick={() => addToast("Видео", "Видеозвонки в разработке")}
-                      className="px-4 py-2 rounded-xl bg-zinc-100 hover:bg-zinc-200 text-zinc-700 text-xs font-semibold flex items-center gap-1.5"
+                      className="px-4 py-2 rounded-xl bg-zinc-100 dark:bg-tg-darkBubble hover:bg-zinc-200 dark:hover:bg-zinc-700 text-xs font-semibold flex items-center gap-1.5"
                     >
                       <Icon name="video" size={15} /> Видео
                     </button>
                   </div>
                 </div>
 
-                <div className="p-4 border-b border-zinc-100 space-y-3 text-sm">
+                <div className="p-4 border-b border-zinc-100 dark:border-tg-darkBorder space-y-3 text-sm">
                   <div className="text-xs font-bold uppercase tracking-wider text-zinc-400">Информация</div>
                   {activeChat.type === "dm" && activeDmUser && (
                     <>
                       <div>
-                        <div className="text-xs text-zinc-400">Логин</div>
-                        <div className="font-medium text-zinc-800">@{activeDmUser.username}</div>
+                        <div className="text-xs text-zinc-400">Юзернейм</div>
+                        <div className="font-medium">@{activeDmUser.username}</div>
                       </div>
                       <div>
                         <div className="text-xs text-zinc-400">О себе</div>
-                        <div className="text-zinc-700">{activeDmUser.bio || "Не указано"}</div>
+                        <div className="text-zinc-700 dark:text-zinc-300">{activeDmUser.bio || "Не указано"}</div>
                       </div>
                       <div>
                         <div className="text-xs text-zinc-400">Последняя активность</div>
-                        <div className="text-zinc-700">{lastSeenText(activeDmUser)}</div>
+                        <div className="text-zinc-700 dark:text-zinc-300">{lastSeenText(activeDmUser)}</div>
                       </div>
                     </>
                   )}
                   {activeChat.type === "group" && (
                     <div>
+                      {activeChat.description && (
+                        <>
+                          <div className="text-xs text-zinc-400">Описание</div>
+                          <div className="text-zinc-700 dark:text-zinc-300 mb-3">{activeChat.description}</div>
+                        </>
+                      )}
                       <div className="text-xs text-zinc-400">Создатель</div>
-                      <div className="font-medium text-zinc-800">{getUser(activeChat.createdBy).nick || "Пользователь"}</div>
+                      <div className="font-medium">{getUser(activeChat.createdBy).nick || "Пользователь"}</div>
                       <button
                         onClick={() => setShowMembersModal(true)}
-                        className="mt-2 w-full py-2 rounded-xl bg-[#3B82F6] text-white text-xs font-semibold"
+                        className="mt-2 w-full py-2 rounded-xl bg-tg-blue hover:bg-tg-blueHover text-white text-xs font-semibold"
                       >
                         Управление участниками
                       </button>
@@ -1411,25 +1534,26 @@
             )}
           </div>
 
+          {/* Модалка: Новый чат / Группа */}
           {showNewChat && (
             <div className="fixed inset-0 bg-black/40 z-50 flex items-center justify-center p-4">
-              <div className="w-full max-w-md bg-white rounded-2xl soft-shadow overflow-hidden flex flex-col max-h-[85dvh] animate-pop">
-                <div className="p-4 border-b border-zinc-100 flex items-center justify-between">
-                  <div className="font-bold text-zinc-900">Новый чат</div>
+              <div className="w-full max-w-md bg-white dark:bg-tg-darkBg rounded-2xl soft-shadow overflow-hidden flex flex-col max-h-[85dvh] animate-pop border border-zinc-200 dark:border-tg-darkBubble">
+                <div className="p-4 border-b border-zinc-100 dark:border-tg-darkBorder flex items-center justify-between">
+                  <div className="font-bold">Начать общение</div>
                   <button onClick={() => setShowNewChat(false)} className="text-zinc-400 hover:text-zinc-600 p-1">
                     <Icon name="x" size={20} />
                   </button>
                 </div>
-                <div className="p-3 flex gap-1 bg-zinc-50">
+                <div className="p-3 flex gap-1 bg-zinc-50 dark:bg-tg-darkChat">
                   <button
                     onClick={() => setNewChatTab("dm")}
-                    className={`flex-1 py-2 rounded-xl text-xs font-semibold ${newChatTab === "dm" ? "bg-white text-[#3B82F6] shadow-sm" : "text-zinc-500"}`}
+                    className={`flex-1 py-2 rounded-xl text-xs font-semibold ${newChatTab === "dm" ? "bg-white dark:bg-tg-darkBubble text-tg-blue shadow-sm" : "text-zinc-500"}`}
                   >
-                    Личный чат (1-на-1)
+                    Личный диалог
                   </button>
                   <button
                     onClick={() => setNewChatTab("group")}
-                    className={`flex-1 py-2 rounded-xl text-xs font-semibold ${newChatTab === "group" ? "bg-white text-[#3B82F6] shadow-sm" : "text-zinc-500"}`}
+                    className={`flex-1 py-2 rounded-xl text-xs font-semibold ${newChatTab === "group" ? "bg-white dark:bg-tg-darkBubble text-tg-blue shadow-sm" : "text-zinc-500"}`}
                   >
                     Группа
                   </button>
@@ -1439,24 +1563,33 @@
                   <input
                     value={newChatSearch}
                     onChange={(e) => setNewChatSearch(e.target.value)}
-                    placeholder="Поиск по нику или @логину..."
-                    className="w-full px-3 py-2.5 rounded-xl border border-zinc-200 text-sm outline-none focus:border-blue-400"
+                    placeholder="Поиск по имени или @юзернейму..."
+                    className="w-full px-3 py-2.5 rounded-xl border border-zinc-200 dark:border-tg-darkBubble bg-white dark:bg-tg-darkChat text-sm outline-none focus:border-tg-blue"
                   />
 
                   {newChatTab === "group" && (
-                    <input
-                      value={groupName}
-                      onChange={(e) => setGroupName(e.target.value)}
-                      placeholder="Название группы"
-                      maxLength={40}
-                      className="w-full px-3 py-2.5 rounded-xl border border-zinc-200 text-sm outline-none focus:border-blue-400"
-                    />
+                    <>
+                      <input
+                        value={groupName}
+                        onChange={(e) => setGroupName(e.target.value)}
+                        placeholder="Название группы"
+                        maxLength={40}
+                        className="w-full px-3 py-2.5 rounded-xl border border-zinc-200 dark:border-tg-darkBubble bg-white dark:bg-tg-darkChat text-sm outline-none focus:border-tg-blue"
+                      />
+                      <input
+                        value={groupDesc}
+                        onChange={(e) => setGroupDesc(e.target.value)}
+                        placeholder="Описание группы (необязательно)"
+                        maxLength={150}
+                        className="w-full px-3 py-2.5 rounded-xl border border-zinc-200 dark:border-tg-darkBubble bg-white dark:bg-tg-darkChat text-sm outline-none focus:border-tg-blue"
+                      />
+                    </>
                   )}
 
                   <div className="space-y-1.5">
                     {allOtherUsers.length === 0 && (
                       <div className="text-xs text-zinc-400 text-center py-4">
-                        Других пользователей пока нет. Пригласите друга зарегистрироваться по той же ссылке.
+                        Других пользователей пока нет. Пригласите друга зарегистрироваться в Pulse.
                       </div>
                     )}
                     {allOtherUsers.map((u) => {
@@ -1465,28 +1598,20 @@
                         <div
                           key={u.uid}
                           onClick={() => {
-                            if (newChatTab === "dm") {
-                              openDmWith(u.uid);
-                            } else {
-                              setSelectedGroupUsers((s) => ({ ...s, [u.uid]: !s[u.uid] }));
-                            }
+                            if (newChatTab === "dm") openDmWith(u.uid);
+                            else setSelectedGroupUsers((s) => ({ ...s, [u.uid]: !s[u.uid] }));
                           }}
                           className={`flex items-center gap-3 p-2.5 rounded-xl cursor-pointer border transition ${
-                            checked ? "bg-blue-50 border-blue-300" : "hover:bg-zinc-50 border-transparent"
+                            checked ? "bg-blue-50 dark:bg-tg-darkBlue/40 border-tg-blue" : "hover:bg-zinc-50 dark:hover:bg-tg-darkBubble/60 border-transparent"
                           }`}
                         >
                           <Avatar user={u} size="sm" />
                           <div className="flex-1 min-w-0">
-                            <div className="text-sm font-semibold text-zinc-900 truncate">{u.nick}</div>
-                            <div className="text-xs text-zinc-500 truncate">@{u.username}</div>
+                            <div className="text-sm font-semibold truncate">{u.nick}</div>
+                            <div className="text-xs text-zinc-500 dark:text-zinc-400 truncate">@{u.username}</div>
                           </div>
                           {newChatTab === "group" && (
-                            <input
-                              type="checkbox"
-                              checked={checked}
-                              readOnly
-                              className="w-4 h-4 accent-[#3B82F6]"
-                            />
+                            <input type="checkbox" checked={checked} readOnly className="w-4 h-4 accent-tg-blue" />
                           )}
                         </div>
                       );
@@ -1495,16 +1620,16 @@
                 </div>
 
                 {newChatTab === "group" && (
-                  <div className="p-4 border-t border-zinc-100 flex justify-end gap-2">
+                  <div className="p-4 border-t border-zinc-100 dark:border-tg-darkBorder flex justify-end gap-2">
                     <button
                       onClick={() => setShowNewChat(false)}
-                      className="px-4 py-2 rounded-xl text-sm font-semibold text-zinc-500 hover:bg-zinc-100"
+                      className="px-4 py-2 rounded-xl text-sm font-semibold text-zinc-500 hover:bg-zinc-100 dark:hover:bg-tg-darkBubble"
                     >
                       Отмена
                     </button>
                     <button
                       onClick={createGroup}
-                      className="px-5 py-2 rounded-xl bg-[#3B82F6] hover:bg-blue-600 text-white text-sm font-semibold shadow-md shadow-blue-200"
+                      className="px-5 py-2 rounded-xl bg-tg-blue hover:bg-tg-blueHover text-white text-sm font-semibold"
                     >
                       Создать группу
                     </button>
@@ -1514,76 +1639,124 @@
             </div>
           )}
 
+          {/* Модалка: Настройки профиля и темы */}
           {showProfileModal && (
-            <div className="fixed inset-0 bg-black/40 z-50 flex items-center justify-center p-4">
-              <div className="w-full max-w-sm bg-white rounded-2xl soft-shadow p-5 animate-pop">
+            <div className="fixed inset-0 bg-black/45 z-50 flex items-center justify-center p-4">
+              <div className="w-full max-w-md bg-white dark:bg-tg-darkBg rounded-2xl soft-shadow p-5 animate-pop border border-zinc-200 dark:border-tg-darkBubble max-h-[90dvh] overflow-y-auto">
                 <div className="flex items-center justify-between mb-4">
-                  <h3 className="font-bold text-zinc-900">Мой профиль</h3>
+                  <h3 className="font-bold text-lg">Мой профиль</h3>
                   <button onClick={() => setShowProfileModal(false)} className="text-zinc-400 p-1">
                     <Icon name="x" size={20} />
                   </button>
                 </div>
 
                 <div className="flex flex-col items-center mb-4">
-                  <Avatar user={{ ...currentUser, avatarUrl: profileAvatar }} size="lg" />
-                  <div className="text-xs text-zinc-400 mt-2">@{currentUser.username}</div>
+                  <Avatar user={{ ...currentUser, nick: profileNick || currentUser.nick, avatarUrl: profileAvatar }} size="lg" />
+                  <label className="mt-2 text-xs text-tg-blue font-semibold cursor-pointer flex items-center gap-1">
+                    <Icon name="upload" size={14} /> Загрузить фото с устройства
+                    <input ref={avatarFileRef} type="file" accept="image/*" className="hidden" onChange={handleProfileAvatarFile} />
+                  </label>
                 </div>
 
                 <div className="space-y-3">
                   <div>
-                    <label className="block text-xs font-medium text-zinc-500 mb-1">Ник (может повторяться)</label>
+                    <label className="block text-xs font-medium text-zinc-500 dark:text-zinc-400 mb-1">Юзернейм (@username) — уникальный логин</label>
+                    <div className="relative">
+                      <span className="absolute left-3 top-1/2 -translate-y-1/2 text-zinc-400 text-sm">@</span>
+                      <input
+                        value={profileUsername}
+                        onChange={(e) => setProfileUsername(cleanUsernameFn(e.target.value))}
+                        maxLength={24}
+                        className="w-full pl-7 pr-3 py-2 rounded-xl border border-zinc-200 dark:border-tg-darkBubble bg-white dark:bg-tg-darkChat text-sm outline-none focus:border-tg-blue"
+                      />
+                    </div>
+                    <p className="text-[11px] text-zinc-400 mt-1">Если юзернейм занят — появится предупреждение. Вход в аккаунт будет по новому @username.</p>
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-medium text-zinc-500 dark:text-zinc-400 mb-1">Отображаемое имя (может повторяться)</label>
                     <input
                       value={profileNick}
                       onChange={(e) => setProfileNick(e.target.value)}
                       maxLength={32}
-                      className="w-full px-3 py-2 rounded-xl border border-zinc-200 text-sm outline-none focus:border-blue-400"
+                      className="w-full px-3 py-2 rounded-xl border border-zinc-200 dark:border-tg-darkBubble bg-white dark:bg-tg-darkChat text-sm outline-none focus:border-tg-blue"
                     />
                   </div>
+
                   <div>
-                    <label className="block text-xs font-medium text-zinc-500 mb-1">О себе</label>
+                    <label className="block text-xs font-medium text-zinc-500 dark:text-zinc-400 mb-1">О себе</label>
                     <textarea
                       value={profileBio}
                       onChange={(e) => setProfileBio(e.target.value)}
                       maxLength={150}
                       rows={2}
-                      className="w-full px-3 py-2 rounded-xl border border-zinc-200 text-sm outline-none focus:border-blue-400 resize-none"
+                      className="w-full px-3 py-2 rounded-xl border border-zinc-200 dark:border-tg-darkBubble bg-white dark:bg-tg-darkChat text-sm outline-none focus:border-tg-blue resize-none"
                       placeholder="Немного информации о вас..."
                     />
                   </div>
+
                   <div>
-                    <label className="block text-xs font-medium text-zinc-500 mb-1">Ссылка на аватар</label>
+                    <label className="block text-xs font-medium text-zinc-500 dark:text-zinc-400 mb-1">Ссылка на аватар</label>
                     <input
                       value={profileAvatar}
                       onChange={(e) => setProfileAvatar(e.target.value)}
                       placeholder="https://..."
-                      className="w-full px-3 py-2 rounded-xl border border-zinc-200 text-sm outline-none focus:border-blue-400"
+                      className="w-full px-3 py-2 rounded-xl border border-zinc-200 dark:border-tg-darkBubble bg-white dark:bg-tg-darkChat text-sm outline-none focus:border-tg-blue"
                     />
+                  </div>
+
+                  {/* Выбор темы */}
+                  <div className="pt-2 border-t border-zinc-100 dark:border-tg-darkBorder">
+                    <label className="block text-xs font-medium text-zinc-500 dark:text-zinc-400 mb-2">Оформление</label>
+                    <div className="grid grid-cols-3 gap-2">
+                      {[
+                        { id: "light", label: "Светлая", icon: "sun" },
+                        { id: "dark", label: "Тёмная", icon: "moon" },
+                        { id: "system", label: "Система", icon: "monitor" }
+                      ].map((t) => (
+                        <button
+                          key={t.id}
+                          type="button"
+                          onClick={() => setTheme(t.id)}
+                          className={`py-2 px-2 rounded-xl text-xs font-semibold flex flex-col items-center gap-1 border transition ${
+                            theme === t.id
+                              ? "bg-tg-blue text-white border-tg-blue"
+                              : "bg-zinc-50 dark:bg-tg-darkChat border-zinc-200 dark:border-tg-darkBubble text-zinc-600 dark:text-zinc-300"
+                          }`}
+                        >
+                          <Icon name={t.icon} size={16} />
+                          {t.label}
+                        </button>
+                      ))}
+                    </div>
                   </div>
                 </div>
 
                 <div className="flex gap-2 mt-5">
                   <button
                     onClick={() => auth.signOut()}
-                    className="flex-1 py-2.5 rounded-xl bg-red-50 text-red-600 text-sm font-semibold flex items-center justify-center gap-1.5 hover:bg-red-100"
+                    className="flex-1 py-2.5 rounded-xl bg-red-50 dark:bg-red-950/40 text-red-600 dark:text-red-400 text-sm font-semibold flex items-center justify-center gap-1.5 hover:bg-red-100"
                   >
                     <Icon name="logout" size={16} /> Выйти
                   </button>
                   <button
                     onClick={saveProfile}
-                    className="flex-1 py-2.5 rounded-xl bg-[#3B82F6] text-white text-sm font-semibold hover:bg-blue-600"
+                    disabled={profileSaving}
+                    className="flex-1 py-2.5 rounded-xl bg-tg-blue hover:bg-tg-blueHover text-white text-sm font-semibold disabled:opacity-60"
                   >
-                    Сохранить
+                    {profileSaving ? "Сохранение..." : "Сохранить"}
                   </button>
                 </div>
               </div>
             </div>
           )}
 
+          {/* Модалка: Участники группы */}
           {showMembersModal && activeChat?.type === "group" && (
-            <div className="fixed inset-0 bg-black/40 z-50 flex items-center justify-center p-4">
-              <div className="w-full max-w-md bg-white rounded-2xl soft-shadow max-h-[85dvh] flex flex-col overflow-hidden animate-pop">
-                <div className="p-4 border-b border-zinc-100 flex items-center justify-between">
-                  <div className="font-bold text-zinc-900">Участники группы</div>
+            <div className="fixed inset-0 bg-black/45 z-50 flex items-center justify-center p-4">
+              <div className="w-full max-w-md bg-white dark:bg-tg-darkBg rounded-2xl soft-shadow max-h-[85dvh] flex flex-col overflow-hidden animate-pop border border-zinc-200 dark:border-tg-darkBubble">
+                <div className="p-4 border-b border-zinc-100 dark:border-tg-darkBorder flex items-center justify-between">
+                  <div className="font-bold">Участники группы</div>
                   <button onClick={() => setShowMembersModal(false)} className="text-zinc-400 p-1">
                     <Icon name="x" size={20} />
                   </button>
@@ -1595,11 +1768,11 @@
                     const u = getUser(uid);
                     const memberIsAdmin = !!activeChat.admins?.[uid];
                     return (
-                      <div key={uid} className="flex items-center justify-between gap-2 p-2 rounded-xl bg-zinc-50">
+                      <div key={uid} className="flex items-center justify-between gap-2 p-2 rounded-xl bg-zinc-50 dark:bg-tg-darkChat">
                         <div className="flex items-center gap-2.5 min-w-0">
                           <Avatar user={u} name={member.name} size="sm" />
                           <div className="min-w-0">
-                            <div className="text-sm font-semibold text-zinc-900 truncate flex items-center gap-1.5">
+                            <div className="text-sm font-semibold truncate flex items-center gap-1.5">
                               {u.nick || member.name}
                               {memberIsAdmin && <span className="text-amber-500"><Icon name="crown" size={14} /></span>}
                             </div>
@@ -1613,7 +1786,7 @@
                                 onClick={async () => {
                                   await db.ref(`chats/${activeChatId}/admins`).update({ [uid]: true });
                                 }}
-                                className="px-2 py-1 rounded-lg bg-blue-50 text-blue-600 text-xs font-semibold"
+                                className="px-2 py-1 rounded-lg bg-blue-50 dark:bg-tg-darkBlue text-blue-600 dark:text-blue-300 text-xs font-semibold"
                               >
                                 В админы
                               </button>
@@ -1624,7 +1797,7 @@
                                 await db.ref(`chats/${activeChatId}/members/${uid}`).remove();
                                 await db.ref(`chats/${activeChatId}/admins/${uid}`).remove();
                               }}
-                              className="px-2 py-1 rounded-lg bg-red-50 text-red-600 text-xs font-semibold"
+                              className="px-2 py-1 rounded-lg bg-red-50 dark:bg-red-950/40 text-red-600 dark:text-red-400 text-xs font-semibold"
                             >
                               Удалить
                             </button>
@@ -1640,7 +1813,7 @@
                       {Object.values(usersMap)
                         .filter((u) => !activeChat.members?.[u.uid])
                         .map((u) => (
-                          <div key={u.uid} className="flex items-center justify-between p-2 rounded-xl border border-zinc-100">
+                          <div key={u.uid} className="flex items-center justify-between p-2 rounded-xl border border-zinc-100 dark:border-tg-darkBubble">
                             <div className="flex items-center gap-2">
                               <Avatar user={u} size="sm" />
                               <div>
@@ -1656,7 +1829,7 @@
                                   joinedAt: Date.now()
                                 });
                               }}
-                              className="px-3 py-1.5 rounded-lg bg-[#3B82F6] text-white text-xs font-semibold"
+                              className="px-3 py-1.5 rounded-lg bg-tg-blue text-white text-xs font-semibold"
                             >
                               Добавить
                             </button>
