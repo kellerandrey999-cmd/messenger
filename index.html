@@ -229,6 +229,52 @@
       return new Promise((r) => setTimeout(r, ms));
     }
 
+    // Надёжная запись профиля при регистрации с повторами (пока RTDB не получит токен Auth)
+    async function completeRegistrationWrite(user, username, authEmail, nick, bio, avatarUrl) {
+      let lastErr = null;
+      for (let attempt = 0; attempt < 12; attempt++) {
+        try {
+          await user.getIdToken(true);
+          await wait(400 + attempt * 150);
+          await db.ref("usernames/" + username).set({ uid: user.uid, authEmail });
+          await db.ref("users/" + user.uid).set({
+            schemaVersion: 2,
+            uid: user.uid,
+            username,
+            authEmail,
+            nick: nick.trim().slice(0, 32),
+            bio: bio.trim().slice(0, 150),
+            avatarUrl: avatarUrl.trim(),
+            online: true,
+            lastSeen: Date.now(),
+            createdAt: Date.now()
+          });
+          return true;
+        } catch (err) {
+          lastErr = err;
+          console.warn("Повтор записи при регистрации #" + attempt, err);
+        }
+      }
+      throw lastErr || new Error("Не удалось сохранить профиль в базу");
+    }
+
+    // Надёжное чтение профиля с повторами после входа
+    async function fetchProfileWithRetry(user) {
+      let lastErr = null;
+      for (let attempt = 0; attempt < 10; attempt++) {
+        try {
+          await user.getIdToken(true);
+          await wait(300 + attempt * 120);
+          const snap = await db.ref("users/" + user.uid).once("value");
+          return snap.val();
+        } catch (err) {
+          lastErr = err;
+          await wait(350);
+        }
+      }
+      throw lastErr || new Error("Не удалось загрузить профиль");
+    }
+
     // === Экран входа / регистрации ===
     function AuthScreen({ initialNotice }) {
       const [mode, setMode] = useState("login");
@@ -264,6 +310,7 @@
         if (password.length < 6) {
           return setError("Пароль должен быть минимум 6 символов");
         }
+
         setLoading(true);
         let createdCred = null;
 
@@ -271,53 +318,56 @@
           if (mode === "register") {
             if (!nick.trim()) { setLoading(false); return setError("Введите отображаемое имя"); }
 
-            // Проверяем, свободен ли юзернейм (в базе или в Firebase Auth)
-            const unameSnap = await db.ref("usernames/" + cleanUsername).once("value");
+            // Проверяем занятость юзернейма
+            let unameSnap;
+            try {
+              unameSnap = await db.ref("usernames/" + cleanUsername).once("value");
+            } catch (readErr) {
+              setLoading(false);
+              return setError("Нет доступа к проверке логина. Проверьте правила Realtime Database (usernames: .read = true).");
+            }
             if (unameSnap.exists()) {
               setLoading(false);
               return setError("Этот @username уже занят. Выберите другой.");
             }
 
             const authEmail = `${cleanUsername}@pulse.app`;
+
+            // Ставим блокировку, чтобы onAuthStateChanged не разлогинил во время регистрации
+            window.__pulseRegLock = true;
+
             createdCred = await auth.createUserWithEmailAndPassword(authEmail, password);
             const uid = createdCred.user.uid;
             await createdCred.user.updateProfile({ displayName: nick.trim() });
 
-            // Принудительно обновляем токен и даём RTDB время на синхронизацию
-            await createdCred.user.getIdToken(true);
-            await wait(500);
+            await completeRegistrationWrite(createdCred.user, cleanUsername, authEmail, nick, bio, avatarUrl);
 
-            await db.ref("usernames/" + cleanUsername).set({ uid, authEmail });
-            await db.ref("users/" + uid).set({
-              schemaVersion: 2,
-              uid,
-              username: cleanUsername,
-              authEmail,
-              nick: nick.trim().slice(0, 32),
-              bio: bio.trim().slice(0, 150),
-              avatarUrl: avatarUrl.trim(),
-              online: true,
-              lastSeen: Date.now(),
-              createdAt: Date.now()
-            });
+            window.__pulseRegLock = false;
+            if (window.__pulseReloadProfile) {
+              await window.__pulseReloadProfile(createdCred.user);
+            }
           } else {
-            const unameSnap = await db.ref("usernames/" + cleanUsername).once("value");
+            let unameSnap;
+            try {
+              unameSnap = await db.ref("usernames/" + cleanUsername).once("value");
+            } catch (readErr) {
+              setLoading(false);
+              return setError("Нет доступа к базе. Проверьте правила Realtime Database.");
+            }
+
             let authEmail = `${cleanUsername}@pulse.app`;
             if (unameSnap.exists() && unameSnap.val()?.authEmail) {
               authEmail = unameSnap.val().authEmail;
             }
+
             const cred = await auth.signInWithEmailAndPassword(authEmail, password);
             await cred.user.getIdToken(true);
-            await wait(300);
-            await db.ref("users/" + cred.user.uid).update({
-              online: true,
-              lastSeen: Date.now()
-            });
           }
         } catch (err) {
+          window.__pulseRegLock = false;
           const code = err.code || err.message || "";
           if (code.includes("email-already-in-use")) {
-            setError("Этот @username уже занят (аккаунт уже создан). Попробуйте войти или выберите другой логин.");
+            setError("Этот @username уже занят (аккаунт уже существует). Войдите или выберите другой логин.");
           } else if (code.includes("invalid-credential") || code.includes("wrong-password") || code.includes("user-not-found")) {
             setError("Неверный логин или пароль");
           } else if (code.includes("operation-not-allowed")) {
@@ -326,14 +376,12 @@
             setError("Ошибка: " + code);
           }
 
-          // Если аккаунт в Auth создался, но запись в БД сорвалась — удаляем «недоделанный» Auth-аккаунт
+          // Если аккаунт в Auth создался, но запись не удалась — удаляем «недоделанный» аккаунт
           if (createdCred && createdCred.user) {
             try {
-              const checkUser = await db.ref("users/" + createdCred.user.uid).once("value");
-              if (!checkUser.exists()) {
-                await db.ref("usernames/" + cleanUsername).remove().catch(() => {});
-                await createdCred.user.delete();
-              }
+              await db.ref("usernames/" + cleanUsername).remove().catch(() => {});
+              await db.ref("users/" + createdCred.user.uid).remove().catch(() => {});
+              await createdCred.user.delete().catch(() => {});
             } catch {}
           }
         } finally {
@@ -526,6 +574,38 @@
         }
       }, [theme]);
 
+      const loadUserProfile = useCallback(async (user) => {
+        try {
+          const profile = await fetchProfileWithRetry(user);
+          if (!profile || profile.schemaVersion !== 2 || !profile.username) {
+            await auth.signOut();
+            setAuthNotice("Обнаружен старый аккаунт. Пожалуйста, зарегистрируйтесь заново в новой системе Pulse.");
+            setCurrentUser(null);
+            return;
+          }
+
+          await db.ref("users/" + user.uid).update({ online: true, lastSeen: Date.now() }).catch(() => {});
+          db.ref(`users/${user.uid}/online`).onDisconnect().set(false);
+          db.ref(`users/${user.uid}/lastSeen`).onDisconnect().set(Date.now());
+
+          setCurrentUser(profile);
+          setProfileUsername(profile.username || "");
+          setProfileNick(profile.nick || "");
+          setProfileBio(profile.bio || "");
+          setProfileAvatar(profile.avatarUrl || "");
+        } catch (e) {
+          console.error(e);
+          setAuthNotice("Ошибка загрузки профиля: " + (e.message || ""));
+          await auth.signOut().catch(() => {});
+          setCurrentUser(null);
+        }
+      }, []);
+
+      useEffect(() => {
+        window.__pulseReloadProfile = loadUserProfile;
+        return () => { window.__pulseReloadProfile = null; };
+      }, [loadUserProfile]);
+
       useEffect(() => {
         const unsub = auth.onAuthStateChanged(async (user) => {
           if (!user) {
@@ -542,33 +622,17 @@
             return;
           }
 
-          try {
-            const snap = await db.ref("users/" + user.uid).once("value");
-            const profile = snap.val();
-            if (!profile || profile.schemaVersion !== 2 || !profile.username) {
-              await auth.signOut();
-              setAuthNotice("Обнаружен старый аккаунт. Пожалуйста, зарегистрируйтесь заново в новой системе Pulse.");
-              setCurrentUser(null);
-              return;
-            }
-
-            await db.ref("users/" + user.uid).update({ online: true, lastSeen: Date.now() });
-            db.ref(`users/${user.uid}/online`).onDisconnect().set(false);
-            db.ref(`users/${user.uid}/lastSeen`).onDisconnect().set(Date.now());
-
-            setCurrentUser(profile);
-            setProfileUsername(profile.username || "");
-            setProfileNick(profile.nick || "");
-            setProfileBio(profile.bio || "");
-            setProfileAvatar(profile.avatarUrl || "");
-          } catch (e) {
-            console.error(e);
-          } finally {
+          // Если идёт процесс регистрации — не мешаем ему
+          if (window.__pulseRegLock) {
             setAuthReady(true);
+            return;
           }
+
+          await loadUserProfile(user);
+          setAuthReady(true);
         });
         return () => unsub();
-      }, []);
+      }, [loadUserProfile]);
 
       useEffect(() => {
         if (!currentUser) return;
