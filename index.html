@@ -2,50 +2,171 @@
 <html lang="ru">
 <head>
   <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1" />
   <title>Messenger Beta</title>
   <style>
     * { box-sizing: border-box; }
     body {
       margin: 0;
       font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
-      background: #0f172a;
+      background: #0b1120;
       color: #e2e8f0;
       display: flex;
       flex-direction: column;
       height: 100dvh;
+      overflow: hidden;
     }
-    header {
-      padding: 10px;
-      background: #1e293b;
-      display: flex;
-      gap: 8px;
-      align-items: center;
-    }
-    header input { flex: 1; min-width: 0; }
+    button { cursor: pointer; font: inherit; }
     input, button {
-      font: inherit;
-      padding: 10px;
+      padding: 10px 12px;
       border-radius: 10px;
       border: 1px solid #334155;
       background: #0f172a;
       color: #e2e8f0;
+      outline: none;
     }
-    button {
+    input:focus { border-color: #3b82f6; }
+    .btn-primary {
       background: #2563eb;
       border-color: #2563eb;
+      color: #fff;
+      font-weight: 600;
+    }
+    .btn-danger {
+      background: #dc2626;
+      border-color: #dc2626;
+      color: #fff;
+    }
+    .btn-sm { padding: 6px 10px; font-size: 13px; border-radius: 8px; }
+    .btn-ghost {
+      background: transparent;
+      border: 1px solid #334155;
+      color: #cbd5e1;
+    }
+
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 10px 12px;
+      background: #111827;
+      border-bottom: 1px solid #1e293b;
+      min-height: 56px;
+    }
+    .header-left { display: flex; align-items: center; gap: 8px; min-width: 0; }
+    .header-title {
+      font-weight: 700;
+      font-size: 16px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .nick-btn {
+      font-size: 12px;
+      padding: 6px 10px;
+      background: #1e293b;
+      border: 1px solid #334155;
+      border-radius: 999px;
+      color: #93c5fd;
+      max-width: 130px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    main { flex: 1; display: flex; flex-direction: column; overflow: hidden; position: relative; }
+
+    #list-view { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
+    .tabs {
+      display: flex;
+      gap: 6px;
+      padding: 10px 12px;
+      background: #0f172a;
+      border-bottom: 1px solid #1e293b;
+    }
+    .tab {
+      flex: 1;
+      text-align: center;
+      padding: 8px;
+      border-radius: 10px;
+      background: #1e293b;
+      color: #94a3b8;
+      border: none;
+      font-size: 14px;
+      font-weight: 600;
+    }
+    .tab.active { background: #2563eb; color: #fff; }
+    .list-actions {
+      padding: 10px 12px;
+      display: flex;
+      gap: 8px;
+    }
+    .list-actions input { flex: 1; min-width: 0; }
+    .scroll-list {
+      flex: 1;
+      overflow-y: auto;
+      padding: 0 12px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .card {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 12px;
+      background: #111827;
+      border: 1px solid #1e293b;
+      border-radius: 12px;
       cursor: pointer;
     }
-    #status {
-      padding: 6px 10px;
+    .card:active { background: #1e293b; }
+    .avatar {
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      background: #2563eb;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 700;
+      color: #fff;
+      flex-shrink: 0;
+    }
+    .avatar.grp { background: #7c3aed; }
+    .card-info { flex: 1; min-width: 0; }
+    .card-title {
+      font-weight: 600;
+      font-size: 15px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .card-sub {
       font-size: 12px;
       color: #94a3b8;
-      background: #111827;
+      margin-top: 2px;
+    }
+    .empty { color: #64748b; text-align: center; padding: 24px 12px; font-size: 14px; }
+
+    #chat-view { flex: 1; display: none; flex-direction: column; overflow: hidden; }
+    #chat-view.active { display: flex; }
+    .chat-subbar {
+      padding: 6px 12px;
+      background: #0f172a;
+      border-bottom: 1px solid #1e293b;
+      font-size: 12px;
+      color: #94a3b8;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
     }
     #messages {
       flex: 1;
       overflow-y: auto;
-      padding: 10px;
+      padding: 12px;
       display: flex;
       flex-direction: column;
       gap: 8px;
@@ -53,52 +174,190 @@
     .msg {
       max-width: 85%;
       padding: 8px 10px;
-      border-radius: 12px;
+      border-radius: 14px;
       background: #1e293b;
       align-self: flex-start;
     }
-    .msg.me {
-      background: #1d4ed8;
-      align-self: flex-end;
-    }
+    .msg.me { background: #1d4ed8; align-self: flex-end; }
     .meta {
       font-size: 11px;
       color: #94a3b8;
       margin-bottom: 3px;
+      display: flex;
+      gap: 6px;
     }
-    .text {
-      white-space: pre-wrap;
-      word-break: break-word;
-    }
-    form {
+    .text { white-space: pre-wrap; word-break: break-word; font-size: 15px; }
+    form#form {
       display: flex;
       gap: 8px;
-      padding: 10px;
-      background: #1e293b;
+      padding: 10px 12px;
+      background: #111827;
+      border-top: 1px solid #1e293b;
     }
-    form input { flex: 1; min-width: 0; }
+    form#form input { flex: 1; min-width: 0; }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.7);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 50;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      width: 100%;
+      max-width: 420px;
+      max-height: 85dvh;
+      background: #111827;
+      border: 1px solid #334155;
+      border-radius: 16px;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    .modal-head {
+      padding: 14px 16px;
+      border-bottom: 1px solid #1e293b;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-weight: 700;
+    }
+    .modal-body {
+      padding: 14px 16px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .modal-foot {
+      padding: 12px 16px;
+      border-top: 1px solid #1e293b;
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+    }
+    .checkbox-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 8px;
+      background: #0f172a;
+      border-radius: 10px;
+      border: 1px solid #1e293b;
+    }
+    .checkbox-row input[type="checkbox"] {
+      width: 18px;
+      height: 18px;
+      padding: 0;
+      accent-color: #2563eb;
+    }
+    .member-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px;
+      background: #0f172a;
+      border-radius: 10px;
+      border: 1px solid #1e293b;
+      font-size: 14px;
+    }
+    .badge {
+      font-size: 11px;
+      background: #7c3aed;
+      color: #fff;
+      padding: 2px 6px;
+      border-radius: 999px;
+      margin-left: 6px;
+    }
   </style>
 </head>
 <body>
   <header>
-    <input id="room" value="general" placeholder="Комната" />
-    <button id="join">Войти</button>
+    <div class="header-left">
+      <button id="back-btn" class="btn-ghost btn-sm" style="display:none;">←</button>
+      <div id="header-title" class="header-title">Messenger</div>
+    </div>
+    <div style="display:flex; gap:6px; align-items:center;">
+      <button id="group-info-btn" class="btn-ghost btn-sm" style="display:none;">Участники</button>
+      <button id="change-nick-btn" class="nick-btn" title="Сменить ник">...</button>
+    </div>
   </header>
 
-  <div id="status">Подключение...</div>
-  <div id="messages"></div>
+  <main>
+    <div id="list-view">
+      <div class="tabs">
+        <button class="tab active" data-tab="chats">Мои чаты</button>
+        <button class="tab" data-tab="people">Люди (1-на-1)</button>
+      </div>
+      <div class="list-actions">
+        <button id="create-group-btn" class="btn-primary" style="flex:1;">+ Создать группу</button>
+      </div>
+      <div id="chats-list" class="scroll-list"></div>
+      <div id="people-list" class="scroll-list" style="display:none;"></div>
+    </div>
 
-  <form id="form">
-    <input id="text" placeholder="Сообщение" autocomplete="off" />
-    <button>Отправить</button>
-  </form>
+    <div id="chat-view">
+      <div class="chat-subbar">
+        <span id="chat-type-label"></span>
+        <span id="chat-role-label"></span>
+      </div>
+      <div id="messages"></div>
+      <form id="form">
+        <input id="text" placeholder="Сообщение..." autocomplete="off" />
+        <button class="btn-primary">Отправить</button>
+      </form>
+    </div>
+  </main>
+
+  <div id="nick-modal" class="modal-backdrop">
+    <div class="modal">
+      <div class="modal-head">Введите ваш ник</div>
+      <div class="modal-body">
+        <input id="nick-input" placeholder="Например: Андрей" maxlength="25" />
+        <div style="font-size:12px; color:#94a3b8;">Ник будет виден другим пользователям в чатах.</div>
+      </div>
+      <div class="modal-foot">
+        <button id="nick-save" class="btn-primary">Продолжить</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="create-group-modal" class="modal-backdrop">
+    <div class="modal">
+      <div class="modal-head">Новая группа</div>
+      <div class="modal-body">
+        <input id="new-group-name" placeholder="Название группы" maxlength="40" />
+        <div style="font-size:13px; color:#94a3b8; margin-top:4px;">Выберите участников (вы станете админом):</div>
+        <div id="new-group-users" style="display:flex; flex-direction:column; gap:6px;"></div>
+      </div>
+      <div class="modal-foot">
+        <button id="cancel-group" class="btn-ghost">Отмена</button>
+        <button id="confirm-group" class="btn-primary">Создать</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="members-modal" class="modal-backdrop">
+    <div class="modal">
+      <div class="modal-head">
+        <span id="members-modal-title">Участники</span>
+        <button id="close-members" class="btn-ghost btn-sm">✕</button>
+      </div>
+      <div class="modal-body" id="members-modal-body"></div>
+      <div class="modal-foot" id="members-modal-foot"></div>
+    </div>
+  </div>
 
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
     import { getAuth, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
     import {
-      getDatabase, ref, push, onChildAdded,
-      query, limitToLast
+      getDatabase, ref, push, onChildAdded, onValue, set, update, remove, query, limitToLast, get
     } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-database.js";
 
     const firebaseConfig = {
@@ -116,94 +375,481 @@
     const auth = getAuth(app);
     const db = getDatabase(app);
 
-    const statusEl = document.getElementById("status");
+    const backBtn = document.getElementById("back-btn");
+    const headerTitle = document.getElementById("header-title");
+    const groupInfoBtn = document.getElementById("group-info-btn");
+    const changeNickBtn = document.getElementById("change-nick-btn");
+    const listView = document.getElementById("list-view");
+    const chatView = document.getElementById("chat-view");
+    const chatsListEl = document.getElementById("chats-list");
+    const peopleListEl = document.getElementById("people-list");
     const messagesEl = document.getElementById("messages");
-    const roomInput = document.getElementById("room");
-    const joinBtn = document.getElementById("join");
     const form = document.getElementById("form");
     const textInput = document.getElementById("text");
+    const chatTypeLabel = document.getElementById("chat-type-label");
+    const chatRoleLabel = document.getElementById("chat-role-label");
 
-    let currentRoom = "general";
-    let unsubscribe = null;
+    const nickModal = document.getElementById("nick-modal");
+    const nickInput = document.getElementById("nick-input");
+    const nickSave = document.getElementById("nick-save");
+
+    const createGroupModal = document.getElementById("create-group-modal");
+    const newGroupName = document.getElementById("new-group-name");
+    const newGroupUsers = document.getElementById("new-group-users");
+    const cancelGroup = document.getElementById("cancel-group");
+    const confirmGroup = document.getElementById("confirm-group");
+
+    const membersModal = document.getElementById("members-modal");
+    const membersModalTitle = document.getElementById("members-modal-title");
+    const membersModalBody = document.getElementById("members-modal-body");
+    const membersModalFoot = document.getElementById("members-modal-foot");
+    const closeMembers = document.getElementById("close-members");
+
     let currentUser = null;
+    let nick = localStorage.getItem("nick") || "";
+    let usersMap = {};
+    let chatsMap = {};
+    let activeChatId = null;
+    let unsubMessages = null;
+    let unsubChatMeta = null;
+    let currentTab = "chats";
 
-    const nick = localStorage.getItem("nick") ||
-      ("User" + Math.floor(1000 + Math.random() * 9000));
-    localStorage.setItem("nick", nick);
+    function esc(s) {
+      return String(s || "").replace(/[&<>"']/g, (m) => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+      }[m]));
+    }
+
+    function getNick(uid) {
+      return usersMap[uid]?.nick || "Пользователь";
+    }
+
+    function chatTitle(chat) {
+      if (chat.type === "group") return chat.name || "Группа";
+      const otherUid = Object.keys(chat.members || {}).find((id) => id !== currentUser.uid);
+      return otherUid ? getNick(otherUid) : "Личный чат";
+    }
+
+    onAuthStateChanged(auth, async (user) => {
+      if (!user) {
+        signInAnonymously(auth).catch((e) => alert("Ошибка входа: " + e.message));
+        return;
+      }
+      currentUser = user;
+      changeNickBtn.textContent = nick || "Ввести ник";
+
+      if (!nick) {
+        nickInput.value = "";
+        nickModal.classList.add("open");
+        nickInput.focus();
+      } else {
+        await saveUserProfile();
+        startApp();
+      }
+    });
+
+    async function saveUserProfile() {
+      if (!currentUser || !nick.trim()) return;
+      await set(ref(db, "users/" + currentUser.uid), {
+        uid: currentUser.uid,
+        nick: nick.trim()
+      });
+    }
+
+    nickSave.addEventListener("click", async () => {
+      const val = nickInput.value.trim();
+      if (!val) return alert("Введите ник");
+      nick = val;
+      localStorage.setItem("nick", nick);
+      changeNickBtn.textContent = nick;
+      await saveUserProfile();
+      nickModal.classList.remove("open");
+      startApp();
+    });
+
+    changeNickBtn.addEventListener("click", () => {
+      nickInput.value = nick;
+      nickModal.classList.add("open");
+      nickInput.focus();
+    });
+
+    function startApp() {
+      onValue(ref(db, "users"), (snap) => {
+        usersMap = snap.val() || {};
+        renderPeople();
+        renderChats();
+        if (activeChatId && chatsMap[activeChatId]) {
+          updateChatHeader(chatsMap[activeChatId]);
+        }
+      });
+
+      onValue(ref(db, "chats"), (snap) => {
+        chatsMap = snap.val() || {};
+        renderChats();
+        if (activeChatId) {
+          const chat = chatsMap[activeChatId];
+          if (!chat) {
+            closeChat();
+          } else {
+            updateChatHeader(chat);
+          }
+        }
+      });
+    }
+
+    document.querySelectorAll(".tab").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".tab").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        currentTab = btn.dataset.tab;
+        chatsListEl.style.display = currentTab === "chats" ? "flex" : "none";
+        peopleListEl.style.display = currentTab === "people" ? "flex" : "none";
+      });
+    });
+
+    function renderChats() {
+      const items = Object.entries(chatsMap)
+        .filter(([id, chat]) => chat && chat.members && chat.members[currentUser.uid])
+        .sort((a, b) => (b[1].createdAt || 0) - (a[1].createdAt || 0));
+
+      if (!items.length) {
+        chatsListEl.innerHTML = `<div class="empty">Пока нет чатов.<br>Откройте вкладку «Люди (1-на-1)» или создайте группу.</div>`;
+        return;
+      }
+
+      chatsListEl.innerHTML = "";
+      items.forEach(([id, chat]) => {
+        const isGroup = chat.type === "group";
+        const count = Object.keys(chat.members).length;
+        const title = chatTitle(chat);
+        const sub = isGroup ? `Группа · ${count} чел.` : "Личный чат 1-на-1";
+
+        const el = document.createElement("div");
+        el.className = "card";
+        el.innerHTML = `
+          <div class="avatar ${isGroup ? "grp" : ""}">${esc(title[0] || "?")}</div>
+          <div class="card-info">
+            <div class="card-title">${esc(title)}</div>
+            <div class="card-sub">${esc(sub)}</div>
+          </div>
+        `;
+        el.addEventListener("click", () => openChat(id));
+        chatsListEl.appendChild(el);
+      });
+    }
+
+    function renderPeople() {
+      const others = Object.values(usersMap).filter((u) => u.uid !== currentUser.uid);
+      if (!others.length) {
+        peopleListEl.innerHTML = `<div class="empty">Пока нет других пользователей.<br>Попросите друга открыть ссылку и ввести ник.</div>`;
+        return;
+      }
+      peopleListEl.innerHTML = "";
+      others.forEach((u) => {
+        const el = document.createElement("div");
+        el.className = "card";
+        el.innerHTML = `
+          <div class="avatar">${esc((u.nick || "?")[0])}</div>
+          <div class="card-info">
+            <div class="card-title">${esc(u.nick)}</div>
+            <div class="card-sub">Нажмите, чтобы написать лично</div>
+          </div>
+        `;
+        el.addEventListener("click", () => openDmWith(u.uid));
+        peopleListEl.appendChild(el);
+      });
+    }
+
+    async function openDmWith(otherUid) {
+      const ids = [currentUser.uid, otherUid].sort();
+      const dmId = "dm_" + ids.join("_");
+
+      const snap = await get(ref(db, "chats/" + dmId));
+      if (!snap.exists()) {
+        const members = {};
+        members[currentUser.uid] = { name: nick, joinedAt: Date.now() };
+        members[otherUid] = { name: getNick(otherUid), joinedAt: Date.now() };
+        await set(ref(db, "chats/" + dmId), {
+          type: "dm",
+          members,
+          admins: {},
+          createdBy: currentUser.uid,
+          createdAt: Date.now()
+        });
+      }
+      openChat(dmId);
+    }
+
+    function openChat(chatId) {
+      const chat = chatsMap[chatId];
+      if (!chat) return;
+
+      activeChatId = chatId;
+      listView.style.display = "none";
+      chatView.classList.add("active");
+      backBtn.style.display = "inline-block";
+      headerTitle.textContent = chatTitle(chat);
+      groupInfoBtn.style.display = chat.type === "group" ? "inline-block" : "none";
+
+      updateChatHeader(chat);
+      listenMessages(chatId);
+      listenChatMeta(chatId);
+    }
+
+    function updateChatHeader(chat) {
+      if (!chat) return;
+      headerTitle.textContent = chatTitle(chat);
+      if (chat.type === "group") {
+        const count = Object.keys(chat.members || {}).length;
+        const isAdmin = !!(chat.admins && chat.admins[currentUser.uid]);
+        chatTypeLabel.textContent = `Группа · ${count} участников`;
+        chatRoleLabel.textContent = isAdmin ? "Вы админ" : "Вы участник";
+        groupInfoBtn.style.display = "inline-block";
+      } else {
+        chatTypeLabel.textContent = "Личный чат 1-на-1";
+        chatRoleLabel.textContent = "";
+        groupInfoBtn.style.display = "none";
+      }
+    }
+
+    function listenMessages(chatId) {
+      if (unsubMessages) unsubMessages();
+      messagesEl.innerHTML = "";
+      const q = query(ref(db, `chats/${chatId}/messages`), limitToLast(200));
+      unsubMessages = onChildAdded(q, (snap) => {
+        addMessage(snap.val());
+      });
+    }
+
+    function listenChatMeta(chatId) {
+      if (unsubChatMeta) unsubChatMeta();
+      unsubChatMeta = onValue(ref(db, "chats/" + chatId), (snap) => {
+        const chat = snap.val();
+        if (!chat || !chat.members || !chat.members[currentUser.uid]) {
+          closeChat();
+          return;
+        }
+        chatsMap[chatId] = chat;
+        updateChatHeader(chat);
+      });
+    }
 
     function addMessage(data) {
       if (!data || !data.text) return;
-
+      const isMe = data.uid === currentUser.uid;
       const div = document.createElement("div");
-      div.className = "msg" + (data.uid === currentUser?.uid ? " me" : "");
+      div.className = "msg" + (isMe ? " me" : "");
 
-      const meta = document.createElement("div");
-      meta.className = "meta";
       const time = data.ts
-        ? new Date(data.ts).toLocaleTimeString("ru-RU", {
-            hour: "2-digit", minute: "2-digit"
-          })
+        ? new Date(data.ts).toLocaleTimeString("ru-RU", { hour: "2-digit", minute: "2-digit" })
         : "";
-      meta.textContent = `${data.name || "Аноним"} · ${time}`;
 
-      const text = document.createElement("div");
-      text.className = "text";
-      text.textContent = data.text;
-
-      div.appendChild(meta);
-      div.appendChild(text);
+      div.innerHTML = `
+        <div class="meta">
+          <span>${esc(isMe ? (nick || data.name) : (getNick(data.uid) || data.name || "Аноним"))}</span>
+          <span>${esc(time)}</span>
+        </div>
+        <div class="text">${esc(data.text)}</div>
+      `;
       messagesEl.appendChild(div);
       messagesEl.scrollTop = messagesEl.scrollHeight;
     }
 
-    function listenRoom(room) {
-      if (unsubscribe) unsubscribe();
+    function closeChat() {
+      if (unsubMessages) unsubMessages();
+      if (unsubChatMeta) unsubChatMeta();
+      unsubMessages = null;
+      unsubChatMeta = null;
+      activeChatId = null;
+      chatView.classList.remove("active");
+      listView.style.display = "flex";
+      backBtn.style.display = "none";
+      groupInfoBtn.style.display = "none";
+      headerTitle.textContent = "Messenger";
       messagesEl.innerHTML = "";
-
-      const messagesRef = ref(db, `rooms/${room}/messages`);
-      const q = query(messagesRef, limitToLast(100));
-
-      unsubscribe = onChildAdded(q, (snapshot) => {
-        addMessage(snapshot.val());
-      });
     }
 
-    onAuthStateChanged(auth, (user) => {
-      if (user) {
-        currentUser = user;
-        statusEl.textContent = `Вы вошли как ${nick}. Комната: ${currentRoom}`;
-        listenRoom(currentRoom);
-      } else {
-        signInAnonymously(auth).catch((e) => {
-          statusEl.textContent = "Ошибка входа: " + e.message;
-        });
-      }
-    });
-
-    joinBtn.addEventListener("click", () => {
-      const room = roomInput.value.trim().replace(/[^a-zA-Z0-9_-]/g, "");
-      if (!room) return;
-      currentRoom = room;
-      statusEl.textContent = `Комната: ${currentRoom}`;
-      listenRoom(currentRoom);
-    });
+    backBtn.addEventListener("click", closeChat);
 
     form.addEventListener("submit", async (e) => {
       e.preventDefault();
-      if (!currentUser) return;
-
+      if (!currentUser || !activeChatId) return;
       const text = textInput.value.trim();
       if (!text) return;
-
       textInput.value = "";
-
-      await push(ref(db, `rooms/${currentRoom}/messages`), {
-        text: text.slice(0, 1000),
+      await push(ref(db, `chats/${activeChatId}/messages`), {
+        text: text.slice(0, 2000),
         uid: currentUser.uid,
         name: nick,
         ts: Date.now()
       });
     });
+
+    document.getElementById("create-group-btn").addEventListener("click", () => {
+      newGroupName.value = "";
+      const others = Object.values(usersMap).filter((u) => u.uid !== currentUser.uid);
+      newGroupUsers.innerHTML = others.length
+        ? others.map((u) => `
+            <label class="checkbox-row">
+              <input type="checkbox" value="${esc(u.uid)}" />
+              <span>${esc(u.nick)}</span>
+            </label>
+          `).join("")
+        : `<div class="empty">Других пользователей пока нет — можно создать группу только для себя.</div>`;
+      createGroupModal.classList.add("open");
+    });
+
+    cancelGroup.addEventListener("click", () => createGroupModal.classList.remove("open"));
+
+    confirmGroup.addEventListener("click", async () => {
+      const name = newGroupName.value.trim();
+      if (!name) return alert("Введите название группы");
+
+      const members = {};
+      members[currentUser.uid] = { name: nick, joinedAt: Date.now() };
+
+      newGroupUsers.querySelectorAll('input[type="checkbox"]:checked').forEach((cb) => {
+        const uid = cb.value;
+        members[uid] = { name: getNick(uid), joinedAt: Date.now() };
+      });
+
+      const chatId = "grp_" + Date.now() + "_" + Math.floor(Math.random() * 1000);
+      await set(ref(db, "chats/" + chatId), {
+        type: "group",
+        name,
+        members,
+        admins: { [currentUser.uid]: true },
+        createdBy: currentUser.uid,
+        createdAt: Date.now()
+      });
+
+      createGroupModal.classList.remove("open");
+      openChat(chatId);
+    });
+
+    groupInfoBtn.addEventListener("click", () => openMembersModal());
+    closeMembers.addEventListener("click", () => membersModal.classList.remove("open"));
+
+    async function openMembersModal() {
+      const chatId = activeChatId;
+      if (!chatId) return;
+      const snap = await get(ref(db, "chats/" + chatId));
+      const chat = snap.val();
+      if (!chat || chat.type !== "group") return;
+
+      const isAdmin = !!(chat.admins && chat.admins[currentUser.uid]);
+      membersModalTitle.textContent = chat.name || "Группа";
+      membersModalBody.innerHTML = "";
+      membersModalFoot.innerHTML = "";
+
+      const memberUids = Object.keys(chat.members || {});
+      memberUids.forEach((uid) => {
+        const m = chat.members[uid];
+        const isMemberAdmin = !!(chat.admins && chat.admins[uid]);
+        const row = document.createElement("div");
+        row.className = "member-row";
+        row.innerHTML = `
+          <div>
+            <strong>${esc(getNick(uid) || m.name || "Пользователь")}</strong>
+            ${isMemberAdmin ? '<span class="badge">Админ</span>' : ""}
+          </div>
+          <div style="display:flex; gap:6px;" data-uid="${esc(uid)}"></div>
+        `;
+
+        const actions = row.querySelector("[data-uid]");
+        if (isAdmin && uid !== currentUser.uid) {
+          if (!isMemberAdmin) {
+            const promo = document.createElement("button");
+            promo.className = "btn-ghost btn-sm";
+            promo.textContent = "В админы";
+            promo.onclick = async () => {
+              await update(ref(db, `chats/${chatId}/admins`), { [uid]: true });
+              openMembersModal();
+            };
+            actions.appendChild(promo);
+          }
+          const kick = document.createElement("button");
+          kick.className = "btn-danger btn-sm";
+          kick.textContent = "Удалить";
+          kick.onclick = async () => {
+            if (!confirm("Удалить участника из группы?")) return;
+            await remove(ref(db, `chats/${chatId}/members/${uid}`));
+            await remove(ref(db, `chats/${chatId}/admins/${uid}`));
+            openMembersModal();
+          };
+          actions.appendChild(kick);
+        }
+        membersModalBody.appendChild(row);
+      });
+
+      if (isAdmin) {
+        const others = Object.values(usersMap).filter((u) => !chat.members[u.uid]);
+        if (others.length) {
+          const addTitle = document.createElement("div");
+          addTitle.style.cssText = "font-size:13px; color:#94a3b8; margin-top:8px;";
+          addTitle.textContent = "Добавить в группу:";
+          membersModalBody.appendChild(addTitle);
+
+          others.forEach((u) => {
+            const row = document.createElement("div");
+            row.className = "member-row";
+            row.innerHTML = `<span>${esc(u.nick)}</span>`;
+            const btn = document.createElement("button");
+            btn.className = "btn-primary btn-sm";
+            btn.textContent = "Добавить";
+            btn.onclick = async () => {
+              await update(ref(db, `chats/${chatId}/members/${u.uid}`), {
+                name: u.nick,
+                joinedAt: Date.now()
+              });
+              openMembersModal();
+            };
+            row.appendChild(btn);
+            membersModalBody.appendChild(row);
+          });
+        }
+
+        const renameWrap = document.createElement("div");
+        renameWrap.style.cssText = "margin-top:12px; display:flex; gap:6px;";
+        renameWrap.innerHTML = `<input id="rename-group-input" value="${esc(chat.name || "")}" style="flex:1;" maxlength="40" />`;
+        const renameBtn = document.createElement("button");
+        renameBtn.className = "btn-ghost btn-sm";
+        renameBtn.textContent = "Переименовать";
+        renameBtn.onclick = async () => {
+          const val = renameWrap.querySelector("input").value.trim();
+          if (!val) return;
+          await update(ref(db, "chats/" + chatId), { name: val });
+          openMembersModal();
+        };
+        renameWrap.appendChild(renameBtn);
+        membersModalBody.appendChild(renameWrap);
+
+        const delBtn = document.createElement("button");
+        delBtn.className = "btn-danger";
+        delBtn.style.marginTop = "12px";
+        delBtn.textContent = "Удалить группу";
+        delBtn.onclick = async () => {
+          if (!confirm("Точно удалить группу и все сообщения?")) return;
+          await remove(ref(db, "chats/" + chatId));
+          membersModal.classList.remove("open");
+          closeChat();
+        };
+        membersModalFoot.appendChild(delBtn);
+      } else {
+        const leaveBtn = document.createElement("button");
+        leaveBtn.className = "btn-danger";
+        leaveBtn.textContent = "Выйти из группы";
+        leaveBtn.onclick = async () => {
+          if (!confirm("Выйти из группы?")) return;
+          await remove(ref(db, `chats/${chatId}/members/${currentUser.uid}`));
+          membersModal.classList.remove("open");
+          closeChat();
+        };
+        membersModalFoot.appendChild(leaveBtn);
+      }
+
+      membersModal.classList.add("open");
+    }
   </script>
 </body>
 </html>
