@@ -1,0 +1,209 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Messenger Beta</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: #0f172a;
+      color: #e2e8f0;
+      display: flex;
+      flex-direction: column;
+      height: 100dvh;
+    }
+    header {
+      padding: 10px;
+      background: #1e293b;
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+    header input { flex: 1; min-width: 0; }
+    input, button {
+      font: inherit;
+      padding: 10px;
+      border-radius: 10px;
+      border: 1px solid #334155;
+      background: #0f172a;
+      color: #e2e8f0;
+    }
+    button {
+      background: #2563eb;
+      border-color: #2563eb;
+      cursor: pointer;
+    }
+    #status {
+      padding: 6px 10px;
+      font-size: 12px;
+      color: #94a3b8;
+      background: #111827;
+    }
+    #messages {
+      flex: 1;
+      overflow-y: auto;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .msg {
+      max-width: 85%;
+      padding: 8px 10px;
+      border-radius: 12px;
+      background: #1e293b;
+      align-self: flex-start;
+    }
+    .msg.me {
+      background: #1d4ed8;
+      align-self: flex-end;
+    }
+    .meta {
+      font-size: 11px;
+      color: #94a3b8;
+      margin-bottom: 3px;
+    }
+    .text {
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+    form {
+      display: flex;
+      gap: 8px;
+      padding: 10px;
+      background: #1e293b;
+    }
+    form input { flex: 1; min-width: 0; }
+  </style>
+</head>
+<body>
+  <header>
+    <input id="room" value="general" placeholder="Комната" />
+    <button id="join">Войти</button>
+  </header>
+
+  <div id="status">Подключение...</div>
+  <div id="messages"></div>
+
+  <form id="form">
+    <input id="text" placeholder="Сообщение" autocomplete="off" />
+    <button>Отправить</button>
+  </form>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
+    import { getAuth, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
+    import {
+      getDatabase, ref, push, onChildAdded,
+      query, limitToLast
+    } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-database.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyCt5CnRFKR8dBCz1AGbbGoL1aLfk6tzylQ",
+      authDomain: "messenger-beta-71a86.firebaseapp.com",
+      databaseURL: "https://messenger-beta-71a86-default-rtdb.europe-west1.firebasedatabase.app",
+      projectId: "messenger-beta-71a86",
+      storageBucket: "messenger-beta-71a86.firebasestorage.app",
+      messagingSenderId: "940142931481",
+      appId: "1:940142931481:web:e1921dac177b967b9a0488",
+      measurementId: "G-RN15QEMCBP"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getDatabase(app);
+
+    const statusEl = document.getElementById("status");
+    const messagesEl = document.getElementById("messages");
+    const roomInput = document.getElementById("room");
+    const joinBtn = document.getElementById("join");
+    const form = document.getElementById("form");
+    const textInput = document.getElementById("text");
+
+    let currentRoom = "general";
+    let unsubscribe = null;
+    let currentUser = null;
+
+    const nick = localStorage.getItem("nick") ||
+      ("User" + Math.floor(1000 + Math.random() * 9000));
+    localStorage.setItem("nick", nick);
+
+    function addMessage(data) {
+      if (!data || !data.text) return;
+
+      const div = document.createElement("div");
+      div.className = "msg" + (data.uid === currentUser?.uid ? " me" : "");
+
+      const meta = document.createElement("div");
+      meta.className = "meta";
+      const time = data.ts
+        ? new Date(data.ts).toLocaleTimeString("ru-RU", {
+            hour: "2-digit", minute: "2-digit"
+          })
+        : "";
+      meta.textContent = `${data.name || "Аноним"} · ${time}`;
+
+      const text = document.createElement("div");
+      text.className = "text";
+      text.textContent = data.text;
+
+      div.appendChild(meta);
+      div.appendChild(text);
+      messagesEl.appendChild(div);
+      messagesEl.scrollTop = messagesEl.scrollHeight;
+    }
+
+    function listenRoom(room) {
+      if (unsubscribe) unsubscribe();
+      messagesEl.innerHTML = "";
+
+      const messagesRef = ref(db, `rooms/${room}/messages`);
+      const q = query(messagesRef, limitToLast(100));
+
+      unsubscribe = onChildAdded(q, (snapshot) => {
+        addMessage(snapshot.val());
+      });
+    }
+
+    onAuthStateChanged(auth, (user) => {
+      if (user) {
+        currentUser = user;
+        statusEl.textContent = `Вы вошли как ${nick}. Комната: ${currentRoom}`;
+        listenRoom(currentRoom);
+      } else {
+        signInAnonymously(auth).catch((e) => {
+          statusEl.textContent = "Ошибка входа: " + e.message;
+        });
+      }
+    });
+
+    joinBtn.addEventListener("click", () => {
+      const room = roomInput.value.trim().replace(/[^a-zA-Z0-9_-]/g, "");
+      if (!room) return;
+      currentRoom = room;
+      statusEl.textContent = `Комната: ${currentRoom}`;
+      listenRoom(currentRoom);
+    });
+
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      if (!currentUser) return;
+
+      const text = textInput.value.trim();
+      if (!text) return;
+
+      textInput.value = "";
+
+      await push(ref(db, `rooms/${currentRoom}/messages`), {
+        text: text.slice(0, 1000),
+        uid: currentUser.uid,
+        name: nick,
+        ts: Date.now()
+      });
+    });
+  </script>
+</body>
+</html>
