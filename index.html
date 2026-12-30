@@ -52,25 +52,18 @@
     }
     @keyframes pop { from { transform: scale(.95); opacity: 0 } to { transform: scale(1); opacity: 1 } }
     .animate-pop { animation: pop .16s cubic-bezier(.2,.8,.2,1); }
-
     @keyframes tabIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
     .anim-tab { animation: tabIn .22s cubic-bezier(.2,.8,.2,1); }
-
     @keyframes chatIn { from { opacity: 0; transform: translateX(22px); } to { opacity: 1; transform: translateX(0); } }
     .anim-chat { animation: chatIn .24s cubic-bezier(.2,.8,.2,1); }
-
     @keyframes modalIn { from { opacity: 0; transform: scale(.94); } to { opacity: 1; transform: scale(1); } }
     .anim-modal { animation: modalIn .18s ease-out; }
-
     @keyframes toastIn { from { opacity: 0; transform: translateY(-12px) scale(.96); } to { opacity: 1; transform: translateY(0) scale(1); } }
     .anim-toast { animation: toastIn .2s ease-out; }
-
     @keyframes msgIn { from { opacity: 0; transform: translateY(6px) scale(.98); } to { opacity: 1; transform: translateY(0) scale(1); } }
     .anim-msg { animation: msgIn .18s ease-out; }
-
     @keyframes pulseDot { 0%,100% { opacity: 1; transform: scale(1); } 50% { opacity: .4; transform: scale(.85); } }
     .rec-dot { animation: pulseDot 1s infinite; }
-
     @keyframes spinSlow { to { transform: rotate(360deg); } }
     .spin-slow { animation: spinSlow 3s linear infinite; }
   </style>
@@ -79,7 +72,7 @@
   <div id="root"></div>
 
   <script type="text/babel" data-presets="env,react">
-    const { useState, useEffect, useRef, useMemo, useCallback } = React;
+    const { useState, useEffect, useRef, useMemo, useCallback, useLayoutEffect } = React;
 
     const firebaseConfig = {
       apiKey: "AIzaSyCt5CnRFKR8dBCz1AGbbGoL1aLfk6tzylQ",
@@ -95,6 +88,10 @@
     firebase.initializeApp(firebaseConfig);
     const auth = firebase.auth();
     const db = firebase.database();
+    const SERVER_TS = firebase.database.ServerValue.TIMESTAMP;
+
+    // Замена window.__pulse* — модульный мост между AuthScreen и App
+    const AppBridge = { regLock: false, reloadProfile: null };
 
     const ICONS = {
       send: <><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></>,
@@ -134,40 +131,32 @@
       pause: <><rect width="4" height="16" x="6" y="4"/><rect width="4" height="16" x="14" y="4"/></>,
       pin: <><line x1="12" x2="12" y1="17" y2="22"/><path d="M5 17h14v-1.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V6h1a2 2 0 0 0 0-4H8a2 2 0 0 0 0 4h1v4.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24Z"/></>,
       sticker: <><path d="M15.5 3H5a2 2 0 0 0-2 2v14c0 1.1.9 2 2 2h14a2 2 0 0 0 2-2V8.5L15.5 3Z"/><path d="M15 3v6h6"/><path d="M8 15h.01"/><path d="M16 15h.01"/><path d="M10 18a4 4 0 0 0 4 0"/></>,
+      stickerSmile: <><rect x="3" y="3" width="18" height="18" rx="5"/><path d="M8.5 14.5a5 5 0 0 0 7 0"/><circle cx="9" cy="9.5" r="0.9" fill="currentColor" stroke="none"/><circle cx="15" cy="9.5" r="0.9" fill="currentColor" stroke="none"/></>,
       gif: <><rect width="18" height="14" x="3" y="5" rx="2"/><path d="M7 15v-4h2"/><path d="M12 11v4"/><path d="M16 13h2"/><path d="M16 15h2"/></>,
       volume2: <><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></>,
       volumeX: <><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="22" x2="16" y1="9" y2="15"/><line x1="16" x2="22" y1="9" y2="15"/></>,
       square: <rect width="18" height="18" x="3" y="3" rx="2"/>,
       chevronRight: <path d="m9 18 6-6-6-6"/>,
-      link: <><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></>
+      link: <><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></>,
+      bookmark: <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/>,
+      eye: <><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></>,
+      eyeOff: <><path d="M9.88 9.88a3 3 0 1 0 4.24 4.24"/><path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c6.5 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68"/><path d="M6.61 6.61A13.526 13.526 0 0 0 2 12s3.5 7 10 7a9.74 9.74 0 0 0 5.39-1.61"/><line x1="2" x2="22" y1="2" y2="22"/></>,
+      arrowRight: <><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></>
     };
 
     function Icon({ name, size = 20, className = "" }) {
       return (
-        <svg
-          xmlns="http://www.w3.org/2000/svg"
-          width={size}
-          height={size}
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="2"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          className={className}
-        >
+        <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24"
+          fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"
+          className={className}>
           {ICONS[name] || null}
         </svg>
       );
     }
 
     const AVATAR_COLORS = [
-      "from-blue-500 to-indigo-500",
-      "from-violet-500 to-purple-500",
-      "from-emerald-500 to-teal-500",
-      "from-rose-500 to-pink-500",
-      "from-amber-500 to-orange-500",
-      "from-cyan-500 to-sky-500"
+      "from-blue-500 to-indigo-500", "from-violet-500 to-purple-500", "from-emerald-500 to-teal-500",
+      "from-rose-500 to-pink-500", "from-amber-500 to-orange-500", "from-cyan-500 to-sky-500"
     ];
 
     function colorFor(str) {
@@ -176,32 +165,42 @@
       return AVATAR_COLORS[h % AVATAR_COLORS.length];
     }
 
+    // Аватар с фолбэком на инициал при битой ссылке
     function Avatar({ user, name, size = "md", group = false, className = "" }) {
+      const [failed, setFailed] = useState(false);
+      const avatarUrl = user?.avatarUrl;
+      useEffect(() => { setFailed(false); }, [avatarUrl]);
+
       const s =
         size === "xs" ? "w-7 h-7 text-xs" :
         size === "sm" ? "w-10 h-10 text-sm" :
         size === "lg" ? "w-20 h-20 text-2xl" :
         size === "xl" ? "w-28 h-28 text-4xl" :
-        size === "2xl" ? "w-32 h-32 text-5xl" :
-        "w-12 h-12 text-base";
+        size === "2xl" ? "w-32 h-32 text-5xl" : "w-12 h-12 text-base";
+
       const label = (name || user?.nick || user?.username || "?").trim();
       const initial = label[0]?.toUpperCase() || "?";
-      const avatarUrl = user?.avatarUrl;
 
-      if (avatarUrl) {
+      if (avatarUrl && !failed) {
         return (
-          <img
-            src={avatarUrl}
-            alt={label}
+          <img src={avatarUrl} alt={label}
             className={`${s} rounded-full object-cover flex-shrink-0 border border-white/10 ${className}`}
-            onError={(e) => { e.currentTarget.style.display = "none"; }}
-          />
+            onError={() => setFailed(true)} />
         );
       }
-
       return (
         <div className={`${s} rounded-full flex-shrink-0 flex items-center justify-center font-bold text-white bg-gradient-to-br ${group ? "from-indigo-500 to-violet-600" : colorFor(label)} ${className}`}>
           {initial}
+        </div>
+      );
+    }
+
+    function SavedAvatar({ size = "md" }) {
+      const s = size === "sm" ? "w-10 h-10" : size === "lg" ? "w-20 h-20" : "w-12 h-12";
+      const ic = size === "sm" ? 18 : size === "lg" ? 30 : 22;
+      return (
+        <div className={`${s} rounded-full flex-shrink-0 flex items-center justify-center text-white bg-gradient-to-br from-sky-400 to-blue-600 shadow-sm`}>
+          <Icon name="bookmark" size={ic} />
         </div>
       );
     }
@@ -265,7 +264,8 @@
       if (m.sticker) return "Стикер";
       if (m.gif) return "GIF";
       if (m.image) return "📷 Фото";
-      return m.text || "";
+      const t = m.text || "";
+      return m.edited && t ? t + " (изменено)" : t;
     }
 
     function compressImage(file, maxSize = 900, quality = 0.78) {
@@ -280,11 +280,8 @@
               else { width = Math.round(width * maxSize / height); height = maxSize; }
             }
             const canvas = document.createElement("canvas");
-            canvas.width = width;
-            canvas.height = height;
-            const ctx = canvas.getContext("2d");
-            ctx.drawImage(img, 0, 0, width, height);
-            resolve(canvas.toDataURL("image/jpeg", quality));
+            canvas.width = width; canvas.height = height;
+            ctxDraw(canvas, img, width, height, quality, resolve);
           };
           img.onerror = reject;
           img.src = e.target.result;
@@ -292,6 +289,12 @@
         reader.onerror = reject;
         reader.readAsDataURL(file);
       });
+    }
+
+    function ctxDraw(canvas, img, w, h, q, done) {
+      const ctx = canvas.getContext("2d");
+      ctx.drawImage(img, 0, 0, w, h);
+      done(canvas.toDataURL("image/jpeg", q));
     }
 
     function fileToDataUrl(file) {
@@ -307,9 +310,7 @@
       return (v || "").trim().toLowerCase().replace(/[^a-z0-9_]/g, "");
     }
 
-    function wait(ms) {
-      return new Promise((r) => setTimeout(r, ms));
-    }
+    function wait(ms) { return new Promise((r) => setTimeout(r, ms)); }
 
     async function completeRegistrationWrite(user, username, authEmail, nick, bio, avatarUrl) {
       let lastErr = null;
@@ -319,23 +320,13 @@
           await wait(400 + attempt * 150);
           await db.ref("usernames/" + username).set({ uid: user.uid, authEmail });
           await db.ref("users/" + user.uid).set({
-            schemaVersion: 2,
-            uid: user.uid,
-            username,
-            authEmail,
-            nick: nick.trim().slice(0, 32),
-            bio: bio.trim().slice(0, 150),
-            avatarUrl: avatarUrl.trim(),
-            online: true,
-            lastSeen: Date.now(),
-            createdAt: Date.now(),
-            privacy: { hideLastSeen: false, hideOnline: false }
+            schemaVersion: 2, uid: user.uid, username, authEmail,
+            nick: nick.trim().slice(0, 32), bio: bio.trim().slice(0, 150),
+            avatarUrl: avatarUrl.trim(), online: true, lastSeen: Date.now(),
+            createdAt: Date.now(), privacy: { hideLastSeen: false, hideOnline: false }
           });
           return true;
-        } catch (err) {
-          lastErr = err;
-          await wait(300);
-        }
+        } catch (err) { lastErr = err; await wait(300); }
       }
       throw lastErr || new Error("Не удалось сохранить профиль в базу");
     }
@@ -348,10 +339,7 @@
           await wait(300 + attempt * 120);
           const snap = await db.ref("users/" + user.uid).once("value");
           return snap.val();
-        } catch (err) {
-          lastErr = err;
-          await wait(350);
-        }
+        } catch (err) { lastErr = err; await wait(350); }
       }
       throw lastErr || new Error("Не удалось загрузить профиль");
     }
@@ -372,11 +360,42 @@
       "https://media.giphy.com/media/26u4cqiYI30juCOGY/giphy.gif"
     ];
 
+    // === Детерминированная «дорожка» для голосового ===
+    function makeWaveform(seed) {
+      let h = 2166136261;
+      const s = String(seed || "voice");
+      for (let i = 0; i < s.length; i++) {
+        h ^= s.charCodeAt(i);
+        h = Math.imul(h, 16777619);
+      }
+      const bars = [];
+      const count = 26;
+      for (let i = 0; i < count; i++) {
+        h = Math.imul(h ^ (h >>> 13), 1274126177);
+        const v = (h >>> 0) % 100;
+        const bell = 0.55 + 0.45 * Math.sin((i / (count - 1)) * Math.PI);
+        bars.push(22 + Math.round((v / 100) * 78 * bell));
+      }
+      return bars;
+    }
+
+    // === Таймер записи (изолирован, чтобы App не перерисовывался каждую секунду) ===
+    function RecTimer({ secondsRef, active }) {
+      const [, force] = useState(0);
+      useEffect(() => {
+        if (!active) return;
+        const t = setInterval(() => force((x) => x + 1), 500);
+        return () => clearInterval(t);
+      }, [active]);
+      return <>{formatDuration(secondsRef.current)}</>;
+    }
+
     // === Экран входа / регистрации ===
     function AuthScreen({ initialNotice }) {
       const [mode, setMode] = useState("login");
       const [username, setUsername] = useState("");
       const [password, setPassword] = useState("");
+      const [showPass, setShowPass] = useState(false);
       const [nick, setNick] = useState("");
       const [bio, setBio] = useState("");
       const [avatarUrl, setAvatarUrl] = useState("");
@@ -393,9 +412,7 @@
         try {
           const data = await compressImage(file, 320, 0.75);
           setAvatarUrl(data);
-        } catch {
-          setError("Не удалось обработать изображение");
-        }
+        } catch { setError("Не удалось обработать изображение"); }
       }
 
       async function handleSubmit(e) {
@@ -404,9 +421,7 @@
         if (cleanUsername.length < 3 || cleanUsername.length > 24) {
           return setError("Логин (@username) должен быть от 3 до 24 символов (a-z, 0-9, _)");
         }
-        if (password.length < 6) {
-          return setError("Пароль должен быть минимум 6 символов");
-        }
+        if (password.length < 6) return setError("Пароль должен быть минимум 6 символов");
 
         setLoading(true);
         let createdCred = null;
@@ -421,40 +436,40 @@
               return setError("Этот @username уже занят. Выберите другой.");
             }
 
-            const authEmail = `${cleanUsername}@pulse.app`;
-            window.__pulseRegLock = true;
+            // Случайный authEmail — не блокирует освободившиеся username в будущем
+            const authEmail = `u${Date.now().toString(36)}${Math.floor(Math.random() * 1e6)}@pulse.app`;
+            AppBridge.regLock = true;
 
             createdCred = await auth.createUserWithEmailAndPassword(authEmail, password);
             await createdCred.user.updateProfile({ displayName: nick.trim() });
             await completeRegistrationWrite(createdCred.user, cleanUsername, authEmail, nick, bio, avatarUrl);
 
-            window.__pulseRegLock = false;
-            if (window.__pulseReloadProfile) {
-              await window.__pulseReloadProfile(createdCred.user);
-            }
+            AppBridge.regLock = false;
+            if (AppBridge.reloadProfile) await AppBridge.reloadProfile(createdCred.user);
           } else {
             const unameSnap = await db.ref("usernames/" + cleanUsername).once("value");
-            let authEmail = `${cleanUsername}@pulse.app`;
-            if (unameSnap.exists() && unameSnap.val()?.authEmail) {
-              authEmail = unameSnap.val().authEmail;
+            if (!unameSnap.exists()) {
+              setLoading(false);
+              return setError("Пользователь @" + cleanUsername + " не найден");
             }
+            const storedEmail = unameSnap.val()?.authEmail;
+            const authEmail = storedEmail || `${cleanUsername}@pulse.app`;
 
             const cred = await auth.signInWithEmailAndPassword(authEmail, password);
             await cred.user.getIdToken(true);
           }
         } catch (err) {
-          window.__pulseRegLock = false;
+          AppBridge.regLock = false;
           const code = err.code || err.message || "";
           if (code.includes("email-already-in-use")) {
             setError("Этот @username уже занят. Войдите или выберите другой логин.");
-          } else if (code.includes("invalid-credential") || code.includes("wrong-password") || code.includes("user-not-found")) {
+          } else if (code.includes("invalid-credential") || code.includes("wrong-password") || code.includes("user-not-found") || code.includes("invalid-login")) {
             setError("Неверный логин или пароль");
           } else if (code.includes("operation-not-allowed")) {
             setError("Включите Email/Password в Firebase Console → Authentication → Sign-in method");
           } else {
             setError("Ошибка: " + code);
           }
-
           if (createdCred && createdCred.user) {
             try {
               await db.ref("usernames/" + cleanUsername).remove().catch(() => {});
@@ -462,9 +477,7 @@
               await createdCred.user.delete().catch(() => {});
             } catch {}
           }
-        } finally {
-          setLoading(false);
-        }
+        } finally { setLoading(false); }
       }
 
       return (
@@ -481,18 +494,12 @@
             </div>
 
             <div className="flex bg-zinc-100 dark:bg-vp-darkCard p-1 rounded-xl mb-5">
-              <button
-                type="button"
-                onClick={() => { setMode("login"); setError(""); }}
-                className={`flex-1 py-2 text-sm font-semibold rounded-lg transition ${mode === "login" ? "bg-white dark:bg-vp-darkSurface text-zinc-900 dark:text-white shadow-sm" : "text-zinc-500 dark:text-vp-darkMuted"}`}
-              >
+              <button type="button" onClick={() => { setMode("login"); setError(""); }}
+                className={`flex-1 py-2 text-sm font-semibold rounded-lg transition ${mode === "login" ? "bg-white dark:bg-vp-darkSurface text-zinc-900 dark:text-white shadow-sm" : "text-zinc-500 dark:text-vp-darkMuted"}`}>
                 Вход
               </button>
-              <button
-                type="button"
-                onClick={() => { setMode("register"); setError(""); }}
-                className={`flex-1 py-2 text-sm font-semibold rounded-lg transition ${mode === "register" ? "bg-white dark:bg-vp-darkSurface text-zinc-900 dark:text-white shadow-sm" : "text-zinc-500 dark:text-vp-darkMuted"}`}
-              >
+              <button type="button" onClick={() => { setMode("register"); setError(""); }}
+                className={`flex-1 py-2 text-sm font-semibold rounded-lg transition ${mode === "register" ? "bg-white dark:bg-vp-darkSurface text-zinc-900 dark:text-white shadow-sm" : "text-zinc-500 dark:text-vp-darkMuted"}`}>
                 Регистрация
               </button>
             </div>
@@ -502,14 +509,9 @@
                 <label className="block text-xs font-medium text-zinc-600 dark:text-vp-darkMuted mb-1">Юзернейм (уникальный @username)</label>
                 <div className="relative">
                   <span className="absolute left-3 top-1/2 -translate-y-1/2 text-zinc-400 text-sm">@</span>
-                  <input
-                    value={username}
-                    onChange={(e) => setUsername(e.target.value)}
-                    placeholder="username"
+                  <input value={username} onChange={(e) => setUsername(e.target.value)} placeholder="username"
                     className="w-full pl-7 pr-3 py-2.5 rounded-xl border border-zinc-200 dark:border-vp-darkBorder bg-white dark:bg-vp-darkCard focus:border-vp-blue outline-none text-sm"
-                    autoCapitalize="none"
-                    autoCorrect="off"
-                  />
+                    autoCapitalize="none" autoCorrect="off" />
                 </div>
                 <p className="text-[11px] text-zinc-400 dark:text-vp-darkMuted mt-1">Только латиница, цифры и _. Его можно поменять в настройках.</p>
               </div>
@@ -518,34 +520,20 @@
                 <>
                   <div>
                     <label className="block text-xs font-medium text-zinc-600 dark:text-vp-darkMuted mb-1">Отображаемое имя (может повторяться)</label>
-                    <input
-                      value={nick}
-                      onChange={(e) => setNick(e.target.value)}
-                      placeholder="Имя"
-                      maxLength={32}
-                      className="w-full px-3 py-2.5 rounded-xl border border-zinc-200 dark:border-vp-darkBorder bg-white dark:bg-vp-darkCard focus:border-vp-blue outline-none text-sm"
-                    />
+                    <input value={nick} onChange={(e) => setNick(e.target.value)} placeholder="Имя" maxLength={32}
+                      className="w-full px-3 py-2.5 rounded-xl border border-zinc-200 dark:border-vp-darkBorder bg-white dark:bg-vp-darkCard focus:border-vp-blue outline-none text-sm" />
                   </div>
                   <div>
                     <label className="block text-xs font-medium text-zinc-600 dark:text-vp-darkMuted mb-1">О себе (необязательно)</label>
-                    <input
-                      value={bio}
-                      onChange={(e) => setBio(e.target.value)}
-                      placeholder="О себе"
-                      maxLength={150}
-                      className="w-full px-3 py-2.5 rounded-xl border border-zinc-200 dark:border-vp-darkBorder bg-white dark:bg-vp-darkCard focus:border-vp-blue outline-none text-sm"
-                    />
+                    <input value={bio} onChange={(e) => setBio(e.target.value)} placeholder="О себе" maxLength={150}
+                      className="w-full px-3 py-2.5 rounded-xl border border-zinc-200 dark:border-vp-darkBorder bg-white dark:bg-vp-darkCard focus:border-vp-blue outline-none text-sm" />
                   </div>
                   <div>
                     <label className="block text-xs font-medium text-zinc-600 dark:text-vp-darkMuted mb-1">Аватар (файл или ссылка)</label>
                     <div className="flex gap-2 items-center">
                       <Avatar user={{ nick: nick || "?", avatarUrl }} size="sm" />
-                      <input
-                        value={avatarUrl}
-                        onChange={(e) => setAvatarUrl(e.target.value)}
-                        placeholder="https://... или загрузите фото"
-                        className="flex-1 min-w-0 px-3 py-2.5 rounded-xl border border-zinc-200 dark:border-vp-darkBorder bg-white dark:bg-vp-darkCard focus:border-vp-blue outline-none text-sm"
-                      />
+                      <input value={avatarUrl} onChange={(e) => setAvatarUrl(e.target.value)} placeholder="https://... или загрузите фото"
+                        className="flex-1 min-w-0 px-3 py-2.5 rounded-xl border border-zinc-200 dark:border-vp-darkBorder bg-white dark:bg-vp-darkCard focus:border-vp-blue outline-none text-sm" />
                       <label className="px-3 py-2.5 rounded-xl bg-zinc-100 dark:bg-vp-darkCard hover:bg-zinc-200 cursor-pointer flex items-center justify-center flex-shrink-0" title="Загрузить с телефона">
                         <Icon name="upload" size={18} />
                         <input type="file" accept="image/*" className="hidden" onChange={handleAvatarFile} />
@@ -557,13 +545,15 @@
 
               <div>
                 <label className="block text-xs font-medium text-zinc-600 dark:text-vp-darkMuted mb-1">Пароль</label>
-                <input
-                  type="password"
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  placeholder="Минимум 6 символов"
-                  className="w-full px-3 py-2.5 rounded-xl border border-zinc-200 dark:border-vp-darkBorder bg-white dark:bg-vp-darkCard focus:border-vp-blue outline-none text-sm"
-                />
+                <div className="relative">
+                  <input type={showPass ? "text" : "password"} value={password} onChange={(e) => setPassword(e.target.value)}
+                    placeholder="Минимум 6 символов"
+                    className="w-full pl-3 pr-10 py-2.5 rounded-xl border border-zinc-200 dark:border-vp-darkBorder bg-white dark:bg-vp-darkCard focus:border-vp-blue outline-none text-sm" />
+                  <button type="button" onClick={() => setShowPass((v) => !v)}
+                    className="absolute right-2 top-1/2 -translate-y-1/2 w-8 h-8 flex items-center justify-center text-zinc-400 hover:text-zinc-600 dark:hover:text-zinc-200">
+                    <Icon name={showPass ? "eyeOff" : "eye"} size={16} />
+                  </button>
+                </div>
               </div>
 
               {error && (
@@ -572,11 +562,8 @@
                 </div>
               )}
 
-              <button
-                type="submit"
-                disabled={loading}
-                className="mt-1 w-full py-3 rounded-xl bg-vp-blue hover:bg-blue-600 active:scale-[0.99] text-white font-semibold text-sm shadow-md shadow-blue-200 dark:shadow-none transition disabled:opacity-60"
-              >
+              <button type="submit" disabled={loading}
+                className="mt-1 w-full py-3 rounded-xl bg-vp-blue hover:bg-blue-600 active:scale-[0.99] text-white font-semibold text-sm shadow-md shadow-blue-200 dark:shadow-none transition disabled:opacity-60">
                 {loading ? "Подождите..." : mode === "login" ? "Войти в аккаунт" : "Создать аккаунт"}
               </button>
             </form>
@@ -585,57 +572,66 @@
       );
     }
 
-    // === Компонент голосового сообщения ===
-    function VoiceMessagePlayer({ src, duration }) {
+    // === Голосовое сообщение (по скриншоту) ===
+    function VoiceMessagePlayer({ src, duration, isMe, seed, onTranscribe }) {
       const audioRef = useRef(null);
       const [playing, setPlaying] = useState(false);
       const [current, setCurrent] = useState(0);
+      const bars = useMemo(() => makeWaveform(seed), [seed]);
+
+      const total = duration || 1;
+      const pct = Math.min(1, current / total);
 
       function toggle() {
         const a = audioRef.current;
         if (!a) return;
-        if (playing) {
-          a.pause();
-        } else {
-          a.play().catch(() => {});
-        }
+        if (playing) a.pause();
+        else a.play().catch(() => {});
       }
 
-      const total = duration || 1;
-      const pct = Math.min(100, Math.round((current / total) * 100));
-
       return (
-        <div className="flex items-center gap-2.5 min-w-[190px]">
-          <button
-            type="button"
-            onClick={toggle}
-            className="w-9 h-9 rounded-full bg-black/20 dark:bg-white/15 flex items-center justify-center flex-shrink-0"
-          >
-            <Icon name={playing ? "pause" : "play"} size={16} />
+        <div className="flex items-center gap-3 min-w-[232px]">
+          <button type="button" onClick={toggle}
+            className={`w-12 h-12 rounded-full flex items-center justify-center flex-shrink-0 shadow-sm transition active:scale-95 ${isMe ? "bg-white text-vp-blue" : "bg-vp-blue text-white"}`}>
+            <Icon name={playing ? "pause" : "play"} size={20} className={playing ? "" : "ml-0.5"} />
           </button>
-          <div className="flex-1">
-            <div className="h-1.5 rounded-full bg-black/20 dark:bg-white/20 overflow-hidden">
-              <div className="h-full bg-current transition-all" style={{ width: `${pct}%` }} />
+
+          <div className="flex-1 min-w-0">
+            <div className="flex items-end gap-[2px] h-8">
+              {bars.map((h, i) => {
+                const active = i / bars.length <= pct;
+                return (
+                  <span key={i} style={{ height: `${h}%` }}
+                    className={`w-[3px] rounded-full transition-colors ${isMe
+                      ? (active ? "bg-white" : "bg-white/40")
+                      : (active ? "bg-vp-blue" : "bg-zinc-300 dark:bg-vp-darkBorder")}`} />
+                );
+              })}
             </div>
-            <div className="flex justify-between text-[10px] opacity-80 mt-1">
-              <span>{formatDuration(playing || current ? current : duration)}</span>
-              <span>🎤</span>
+            <div className={`mt-1.5 text-xs font-semibold flex items-center gap-1.5 ${isMe ? "text-white" : "text-zinc-500 dark:text-vp-darkMuted"}`}>
+              <span>{formatDuration(current > 0 ? current : duration)}</span>
+              <span className={`w-1.5 h-1.5 rounded-full ${isMe ? "bg-white" : "bg-vp-blue"}`} />
             </div>
           </div>
-          <audio
-            ref={audioRef}
-            src={src}
+
+          <button type="button" onClick={onTranscribe} title="Расшифровать в текст"
+            className={`w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0 transition active:scale-95 ${isMe ? "bg-white/20 text-white" : "bg-vp-blue/15 text-vp-blue"}`}>
+            <span className="flex items-center gap-0.5 text-xs font-extrabold">
+              <Icon name="arrowRight" size={12} />A
+            </span>
+          </button>
+
+          <audio ref={audioRef} src={src}
             onPlay={() => setPlaying(true)}
             onPause={() => setPlaying(false)}
             onEnded={() => { setPlaying(false); setCurrent(0); }}
             onTimeUpdate={(e) => setCurrent(e.currentTarget.currentTime)}
-            className="hidden"
-          />
+            className="hidden" />
         </div>
       );
     }
 
-    // === Компонент видеокружка ===
+    // === Видеокружок ===
     function VideoCirclePlayer({ src, duration }) {
       const videoRef = useRef(null);
       const [playing, setPlaying] = useState(false);
@@ -645,35 +641,20 @@
         e.stopPropagation();
         const v = videoRef.current;
         if (!v) return;
-        if (playing) v.pause();
-        else v.play().catch(() => {});
+        if (playing) v.pause(); else v.play().catch(() => {});
       }
 
       return (
         <div className="relative w-44 h-44 rounded-full overflow-hidden bg-black/40 shadow-md">
-          <video
-            ref={videoRef}
-            src={src}
-            playsInline
-            loop
-            muted={muted}
-            onClick={togglePlay}
-            onPlay={() => setPlaying(true)}
-            onPause={() => setPlaying(false)}
-            className="w-full h-full object-cover cursor-pointer"
-          />
-          <button
-            type="button"
-            onClick={togglePlay}
-            className={`absolute inset-0 m-auto w-12 h-12 rounded-full bg-black/45 text-white flex items-center justify-center transition ${playing ? "opacity-0 hover:opacity-100" : "opacity-100"}`}
-          >
+          <video ref={videoRef} src={src} playsInline loop muted={muted} onClick={togglePlay}
+            onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)}
+            className="w-full h-full object-cover cursor-pointer" />
+          <button type="button" onClick={togglePlay}
+            className={`absolute inset-0 m-auto w-12 h-12 rounded-full bg-black/45 text-white flex items-center justify-center transition ${playing ? "opacity-0 hover:opacity-100" : "opacity-100"}`}>
             <Icon name={playing ? "pause" : "play"} size={22} />
           </button>
-          <button
-            type="button"
-            onClick={(e) => { e.stopPropagation(); setMuted((m) => !m); }}
-            className="absolute bottom-2.5 right-2.5 w-7 h-7 rounded-full bg-black/55 text-white flex items-center justify-center"
-          >
+          <button type="button" onClick={(e) => { e.stopPropagation(); setMuted((m) => !m); }}
+            className="absolute bottom-2.5 right-2.5 w-7 h-7 rounded-full bg-black/55 text-white flex items-center justify-center">
             <Icon name={muted ? "volumeX" : "volume2"} size={14} />
           </button>
           <span className="absolute bottom-2.5 left-3 text-[10px] text-white bg-black/50 px-1.5 py-0.5 rounded-full">
@@ -699,29 +680,25 @@
       const [contactSearch, setContactSearch] = useState("");
 
       const [messages, setMessages] = useState([]);
+      const [messagesLimit, setMessagesLimit] = useState(200);
       const [text, setText] = useState("");
       const [replyingTo, setReplyingTo] = useState(null);
       const [editingMsg, setEditingMsg] = useState(null);
       const [toasts, setToasts] = useState([]);
 
-      // Непрочитанный разделитель и подсветка сообщения
       const [firstUnreadId, setFirstUnreadId] = useState(null);
       const [highlightMsgId, setHighlightMsgId] = useState(null);
 
-      // Стикеры и GIF
       const [showStickerPanel, setShowStickerPanel] = useState(false);
-      const [stickerTab, setStickerTab] = useState("stickers"); // stickers | gifs
+      const [stickerTab, setStickerTab] = useState("stickers");
       const [userStickers, setUserStickers] = useState([]);
       const [userGifs, setUserGifs] = useState([]);
       const [addingSticker, setAddingSticker] = useState(false);
       const [newStickerUrl, setNewStickerUrl] = useState("");
 
-      // Запись голосового / кружка
       const [recMode, setRecMode] = useState(null); // null | "voice" | "videoCircle"
-      const [recSeconds, setRecSeconds] = useState(0);
       const [recProcessing, setRecProcessing] = useState(false);
 
-      // Модалки
       const [showNewChat, setShowNewChat] = useState(false);
       const [newChatTab, setNewChatTab] = useState("dm");
       const [newChatSearch, setNewChatSearch] = useState("");
@@ -736,7 +713,7 @@
       const [profileAvatar, setProfileAvatar] = useState("");
       const [profileSaving, setProfileSaving] = useState(false);
 
-      const [settingsModal, setSettingsModal] = useState(null); // null | privacy | data | help | notifications
+      const [settingsModal, setSettingsModal] = useState(null);
       const [privacyHideLastSeen, setPrivacyHideLastSeen] = useState(false);
       const [privacyHideOnline, setPrivacyHideOnline] = useState(false);
       const [storageEstimate, setStorageEstimate] = useState(null);
@@ -749,9 +726,11 @@
       const [showChatSearch, setShowChatSearch] = useState(false);
 
       const messagesEndRef = useRef(null);
+      const chatScrollRef = useRef(null);
       const fileInputRef = useRef(null);
       const avatarFileRef = useRef(null);
       const stickerUploadRef = useRef(null);
+
       const markedReadRef = useRef(new Set());
       const prevChatsRef = useRef({});
       const initializedChatsRef = useRef(false);
@@ -760,6 +739,13 @@
       const currentUserRef = useRef(null);
       const usersMapRef = useRef({});
       const firstUnreadIdRef = useRef(null);
+
+      // Защита от фантомных записей: id чата, к которому реально относятся messages
+      const messagesChatIdRef = useRef(null);
+      const lastSubChatRef = useRef(null);
+      const pendingUnreadScrollRef = useRef(null);
+      const isNearBottomRef = useRef(true);
+      const loadMoreScrollRef = useRef(null);
 
       // Запись медиа
       const mediaRecorderRef = useRef(null);
@@ -774,6 +760,7 @@
       usersMapRef.current = usersMap;
       firstUnreadIdRef.current = firstUnreadId;
 
+      // Тема
       useEffect(() => {
         localStorage.setItem("pulse_theme", theme);
         const mq = window.matchMedia("(prefers-color-scheme: dark)");
@@ -789,11 +776,7 @@
       }, [theme]);
 
       // Очистка записи при размонтировании
-      useEffect(() => {
-        return () => {
-          stopAllRecordingCleanup();
-        };
-      }, []);
+      useEffect(() => () => stopAllRecordingCleanup(), []);
 
       function stopAllRecordingCleanup() {
         if (recTimerRef.current) { clearInterval(recTimerRef.current); recTimerRef.current = null; }
@@ -805,6 +788,21 @@
           mediaStreamRef.current = null;
         }
         mediaRecorderRef.current = null;
+        chunksRef.current = [];
+      }
+
+      // Отмена записи (НЕ отправлять) — всегда с полной очисткой
+      function cancelActiveRecording() {
+        const rec = mediaRecorderRef.current;
+        if (rec) {
+          rec.ondataavailable = null;
+          rec.onstop = null;
+          if (rec.state !== "inactive") { try { rec.stop(); } catch {} }
+        }
+        stopAllRecordingCleanup();
+        setRecMode(null);
+        setRecProcessing(false);
+        recSecondsRef.current = 0;
       }
 
       const loadUserProfile = useCallback(async (user) => {
@@ -818,8 +816,26 @@
           }
 
           await db.ref("users/" + user.uid).update({ online: true, lastSeen: Date.now() }).catch(() => {});
+
+          // onDisconnect — серверный timestamp, а не момент входа
           db.ref(`users/${user.uid}/online`).onDisconnect().set(false);
-          db.ref(`users/${user.uid}/lastSeen`).onDisconnect().set(Date.now());
+          db.ref(`users/${user.uid}/lastSeen`).onDisconnect().set(SERVER_TS);
+
+          // «Избранное» — создаём при первом входе
+          try {
+            const savedId = "saved_" + user.uid;
+            const savedSnap = await db.ref("chats/" + savedId).once("value");
+            if (!savedSnap.exists()) {
+              await db.ref("chats/" + savedId).set({
+                type: "saved",
+                name: "Избранное",
+                members: { [user.uid]: { name: profile.nick || "Вы", username: profile.username || "", joinedAt: Date.now() } },
+                admins: {},
+                createdBy: user.uid,
+                createdAt: Date.now()
+              });
+            }
+          } catch {}
 
           setCurrentUser(profile);
           setProfileUsername(profile.username || "");
@@ -836,17 +852,13 @@
       }, []);
 
       useEffect(() => {
-        window.__pulseReloadProfile = loadUserProfile;
-        return () => { window.__pulseReloadProfile = null; };
+        AppBridge.reloadProfile = loadUserProfile;
+        return () => { AppBridge.reloadProfile = null; };
       }, [loadUserProfile]);
 
       useEffect(() => {
         const unsub = auth.onAuthStateChanged(async (user) => {
-          if (!user) {
-            setCurrentUser(null);
-            setAuthReady(true);
-            return;
-          }
+          if (!user) { setCurrentUser(null); setAuthReady(true); return; }
           if (user.isAnonymous) {
             await auth.signOut();
             setAuthNotice("Старые анонимные аккаунты отключены. Войдите или зарегистрируйтесь.");
@@ -854,43 +866,30 @@
             setAuthReady(true);
             return;
           }
-          if (window.__pulseRegLock) {
-            setAuthReady(true);
-            return;
-          }
+          if (AppBridge.regLock) { setAuthReady(true); return; }
           await loadUserProfile(user);
           setAuthReady(true);
         });
         return () => unsub();
       }, [loadUserProfile]);
 
-      // Подписка на стикеры/GIF пользователя
+      // Стикеры/GIF пользователя
       useEffect(() => {
-        if (!currentUser) return;
+        if (!currentUser?.uid) return;
         const sRef = db.ref(`users/${currentUser.uid}/stickers`);
         const gRef = db.ref(`users/${currentUser.uid}/gifs`);
+        const onS = sRef.on("value", (snap) => setUserStickers(Object.values(snap.val() || {})));
+        const onG = gRef.on("value", (snap) => setUserGifs(Object.values(snap.val() || {})));
+        return () => { sRef.off("value", onS); gRef.off("value", onG); };
+      }, [currentUser?.uid]);
 
-        const onS = sRef.on("value", (snap) => {
-          const val = snap.val() || {};
-          setUserStickers(Object.values(val));
-        });
-        const onG = gRef.on("value", (snap) => {
-          const val = snap.val() || {};
-          setUserGifs(Object.values(val));
-        });
-        return () => {
-          sRef.off("value", onS);
-          gRef.off("value", onG);
-        };
-      }, [currentUser]);
-
+      // Подписки users/chats — только по uid, чтобы смена профиля не перезапускала
       useEffect(() => {
-        if (!currentUser) return;
+        const myUid = currentUser?.uid;
+        if (!myUid) return;
 
         const usersRef = db.ref("users");
-        const onUsers = usersRef.on("value", (snap) => {
-          setUsersMap(snap.val() || {});
-        });
+        const onUsers = usersRef.on("value", (snap) => setUsersMap(snap.val() || {}));
 
         const chatsRef = db.ref("chats");
         const onChats = chatsRef.on("value", (snap) => {
@@ -906,15 +905,15 @@
           const prev = prevChatsRef.current;
 
           if (currentUserRef.current) {
-            const myUid = currentUserRef.current.uid;
+            const me = currentUserRef.current.uid;
             Object.entries(val).forEach(([cid, chat]) => {
-              if (!chat?.members?.[myUid]) return;
+              if (!chat?.members?.[me]) return;
               const msgs = chat.messages || {};
               const prevMsgs = prev?.[cid]?.messages || {};
               Object.entries(msgs).forEach(([mid, m]) => {
                 if (
                   !prevMsgs[mid] &&
-                  m.uid !== myUid &&
+                  m.uid !== me &&
                   cid !== activeChatIdRef.current &&
                   (m.ts || 0) > appStartTsRef.current - 3000
                 ) {
@@ -922,7 +921,7 @@
                   const title = chat.type === "group" ? (chat.name || "Группа") : sender;
                   const body = getMessagePreviewText(m);
                   addToast(title, body, cid);
-                  if (typeof Notification !== "undefined" && Notification.permission === "granted" && document.hidden) {
+                  if (typeof Notification !== "undefined" && Notification.permission === "granted" && (document.hidden || !document.hasFocus())) {
                     try { new Notification(title, { body }); } catch {}
                   }
                 }
@@ -934,19 +933,17 @@
           setChatsMap(val);
         });
 
-        return () => {
-          usersRef.off("value", onUsers);
-          chatsRef.off("value", onChats);
-        };
-      }, [currentUser]);
+        return () => { usersRef.off("value", onUsers); chatsRef.off("value", onChats); };
+      }, [currentUser?.uid]);
 
       const unreadTotal = useMemo(() => {
         if (!currentUser) return 0;
         let total = 0;
+        const me = currentUser.uid;
         Object.values(chatsMap).forEach((chat) => {
-          if (!chat?.members?.[currentUser.uid]) return;
+          if (!chat?.members?.[me]) return;
           Object.values(chat.messages || {}).forEach((m) => {
-            if (m.uid !== currentUser.uid && !m.readBy?.[currentUser.uid]) total++;
+            if (m.uid !== me && !m.readBy?.[me]) total++;
           });
         });
         return total;
@@ -956,18 +953,31 @@
         document.title = (unreadTotal ? `(${unreadTotal}) ` : "") + "Pulse";
       }, [unreadTotal]);
 
-      // Подписка на сообщения активного чата + поиск первого непрочитанного
+      // Подписка на сообщения активного чата (с пагинацией)
       useEffect(() => {
         if (!activeChatId) {
           setMessages([]);
+          messagesChatIdRef.current = null;
+          lastSubChatRef.current = null;
           return;
         }
-        markedReadRef.current = new Set();
-        setFirstUnreadId(null);
-        firstUnreadIdRef.current = null;
 
-        const msgsRef = db.ref(`chats/${activeChatId}/messages`);
-        const onMsgs = msgsRef.on("value", (snap) => {
+        const chatChanged = lastSubChatRef.current !== activeChatId;
+        if (chatChanged) {
+          lastSubChatRef.current = activeChatId;
+          messagesChatIdRef.current = null; // данные ещё не пришли
+          markedReadRef.current = new Set();
+          firstUnreadIdRef.current = null;
+          pendingUnreadScrollRef.current = null;
+          isNearBottomRef.current = true;
+          setFirstUnreadId(null);
+          setMessages([]);
+        }
+
+        const msgsRef = db.ref(`chats/${activeChatId}/messages`).orderByKey().limitToLast(messagesLimit);
+
+        const onMsgs = (snap) => {
+          if (lastSubChatRef.current !== activeChatId) return;
           const val = snap.val() || {};
           const arr = Object.entries(val).map(([id, m]) => ({ id, ...m })).sort((a, b) => (a.ts || 0) - (b.ts || 0));
 
@@ -977,21 +987,23 @@
             if (firstUnread) {
               firstUnreadIdRef.current = firstUnread.id;
               setFirstUnreadId(firstUnread.id);
+              pendingUnreadScrollRef.current = firstUnread.id;
             }
           }
 
+          messagesChatIdRef.current = activeChatId; // теперь messages принадлежат этому чату
           setMessages(arr);
-        });
+        };
+
+        msgsRef.on("value", onMsgs);
         return () => msgsRef.off("value", onMsgs);
-      }, [activeChatId]);
+      }, [activeChatId, messagesLimit]);
 
-      useEffect(() => {
-        messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
-      }, [messages.length, activeChatId]);
-
-      // Отметка прочитанности
+      // Отметка прочитанности — только если messages реально от активного чата
       useEffect(() => {
         if (!activeChatId || !currentUser || !messages.length) return;
+        if (messagesChatIdRef.current !== activeChatId) return;
+
         const updates = {};
         messages.forEach((m) => {
           if (m.uid !== currentUser.uid && !m.readBy?.[currentUser.uid] && !markedReadRef.current.has(m.id)) {
@@ -1004,21 +1016,56 @@
         }
       }, [messages, activeChatId, currentUser]);
 
+      // Скролл: к первому непрочитанному при открытии, иначе — вниз, если пользователь внизу
+      useEffect(() => {
+        if (!activeChatId) return;
+        const pending = pendingUnreadScrollRef.current;
+        if (pending) {
+          pendingUnreadScrollRef.current = null;
+          requestAnimationFrame(() => {
+            const el = document.getElementById("msg-" + pending);
+            if (el) el.scrollIntoView({ block: "center" });
+            else messagesEndRef.current?.scrollIntoView();
+          });
+          return;
+        }
+        if (isNearBottomRef.current) {
+          messagesEndRef.current?.scrollIntoView({ behavior: "auto" });
+        }
+      }, [messages.length, activeChatId]);
+
+      // Компенсация скролла при подгрузке более ранних сообщений
+      useLayoutEffect(() => {
+        const info = loadMoreScrollRef.current;
+        if (!info) return;
+        loadMoreScrollRef.current = null;
+        const el = chatScrollRef.current;
+        if (!el) return;
+        el.scrollTop = info.top + (el.scrollHeight - info.height);
+      }, [messages.length]);
+
+      function handleChatScroll(e) {
+        const el = e.currentTarget;
+        isNearBottomRef.current = el.scrollHeight - el.scrollTop - el.clientHeight < 150;
+      }
+
+      function loadMoreMessages() {
+        const el = chatScrollRef.current;
+        loadMoreScrollRef.current = el ? { height: el.scrollHeight, top: el.scrollTop } : null;
+        setMessagesLimit((l) => l + 200);
+      }
+
       function addToast(title, body, chatId) {
         const id = Date.now() + Math.random();
-        setToasts((prev) => {
-          const next = [...prev, { id, title, body, chatId }];
-          return next.slice(-3);
-        });
-        setTimeout(() => {
-          setToasts((t) => t.filter((x) => x.id !== id));
-        }, 4000);
+        setToasts((prev) => [...prev, { id, title, body, chatId }].slice(-3));
+        setTimeout(() => setToasts((t) => t.filter((x) => x.id !== id)), 4000);
       }
 
       const getUser = useCallback((uid) => usersMap[uid] || { uid, nick: "Пользователь", username: "" }, [usersMap]);
 
       const getChatTitle = useCallback((chat) => {
         if (!chat || !currentUser) return "Чат";
+        if (chat.type === "saved") return "Избранное";
         if (chat.type === "group") return chat.name || "Группа";
         const otherUid = Object.keys(chat.members || {}).find((id) => id !== currentUser.uid);
         return otherUid ? (usersMap[otherUid]?.nick || "Пользователь") : "Личный диалог";
@@ -1030,27 +1077,30 @@
         return otherUid ? getUser(otherUid) : null;
       }, [currentUser, getUser]);
 
+      // Список чатов: один проход по сообщениям (без сортировки), потом сортировка чатов
       const allMyChats = useMemo(() => {
         if (!currentUser) return [];
-        return Object.entries(chatsMap)
-          .filter(([id, chat]) => chat && chat.members && chat.members[currentUser.uid])
-          .map(([id, chat]) => {
-            const msgs = Object.values(chat.messages || {});
-            const sorted = msgs.sort((a, b) => (b.ts || 0) - (a.ts || 0));
-            const lastMsg = sorted[0] || null;
-            const unread = msgs.filter((m) => m.uid !== currentUser.uid && !m.readBy?.[currentUser.uid]).length;
-            return { id, chat, lastMsg, unread, updatedAt: lastMsg?.ts || chat.createdAt || 0 };
-          })
-          .sort((a, b) => b.updatedAt - a.updatedAt);
+        const me = currentUser.uid;
+        const out = [];
+        for (const [id, chat] of Object.entries(chatsMap)) {
+          if (!chat?.members?.[me]) continue;
+          let lastMsg = null;
+          let unread = 0;
+          for (const [mid, m] of Object.entries(chat.messages || {})) {
+            if (!lastMsg || (m.ts || 0) > (lastMsg.ts || 0)) lastMsg = { id: mid, ...m };
+            if (m.uid !== me && !m.readBy?.[me]) unread++;
+          }
+          out.push({ id, chat, lastMsg, unread, updatedAt: lastMsg?.ts || chat.createdAt || 0 });
+        }
+        out.sort((a, b) => b.updatedAt - a.updatedAt);
+        return out;
       }, [chatsMap, currentUser]);
 
-      const folderCounts = useMemo(() => {
-        return {
-          all: allMyChats.length,
-          dm: allMyChats.filter((c) => c.chat.type === "dm").length,
-          group: allMyChats.filter((c) => c.chat.type === "group").length
-        };
-      }, [allMyChats]);
+      const folderCounts = useMemo(() => ({
+        all: allMyChats.length,
+        dm: allMyChats.filter((c) => c.chat.type === "dm").length,
+        group: allMyChats.filter((c) => c.chat.type === "group").length
+      }), [allMyChats]);
 
       const myChats = useMemo(() => {
         return allMyChats
@@ -1061,8 +1111,7 @@
           })
           .filter(({ chat }) => {
             if (!search.trim()) return true;
-            const q = search.toLowerCase();
-            return getChatTitle(chat).toLowerCase().includes(q);
+            return getChatTitle(chat).toLowerCase().includes(search.toLowerCase());
           });
       }, [allMyChats, folder, search, getChatTitle]);
 
@@ -1070,12 +1119,16 @@
       const activeDmUser = activeChat ? getChatOtherUser(activeChat) : null;
       const activeTitle = activeChat ? getChatTitle(activeChat) : "";
       const activeStatus = activeChat
-        ? activeChat.type === "group"
-          ? `${Object.keys(activeChat.members || {}).length} участников`
-          : lastSeenText(activeDmUser)
+        ? activeChat.type === "saved"
+          ? "сохранённые сообщения"
+          : activeChat.type === "group"
+            ? `${Object.keys(activeChat.members || {}).length} участников`
+            : lastSeenText(activeDmUser)
         : "";
 
       function openChat(chatId) {
+        cancelActiveRecording();
+        setMessagesLimit(200);
         setActiveChatId(chatId);
         setReplyingTo(null);
         setEditingMsg(null);
@@ -1083,6 +1136,14 @@
         setShowChatSearch(false);
         setChatSearch("");
         setShowStickerPanel(false);
+        setMsgActionsId(null);
+      }
+
+      function goBack() {
+        cancelActiveRecording();
+        setShowChatMenu(false);
+        setMsgActionsId(null);
+        setActiveChatId(null);
       }
 
       async function openDmWith(otherUid) {
@@ -1098,9 +1159,7 @@
               [currentUser.uid]: { name: currentUser.nick, username: currentUser.username, joinedAt: Date.now() },
               [otherUid]: { name: other.nick, username: other.username, joinedAt: Date.now() }
             },
-            admins: {},
-            createdBy: currentUser.uid,
-            createdAt: Date.now()
+            admins: {}, createdBy: currentUser.uid, createdAt: Date.now()
           });
         }
         setShowNewChat(false);
@@ -1121,18 +1180,12 @@
         });
         const chatId = "grp_" + Date.now() + "_" + Math.floor(Math.random() * 1000);
         await db.ref("chats/" + chatId).set({
-          type: "group",
-          name: groupName.trim().slice(0, 40),
-          description: groupDesc.trim().slice(0, 150),
-          members,
+          type: "group", name: groupName.trim().slice(0, 40),
+          description: groupDesc.trim().slice(0, 150), members,
           admins: { [currentUser.uid]: true },
-          createdBy: currentUser.uid,
-          createdAt: Date.now()
+          createdBy: currentUser.uid, createdAt: Date.now()
         });
-        setShowNewChat(false);
-        setGroupName("");
-        setGroupDesc("");
-        setSelectedGroupUsers({});
+        setShowNewChat(false); setGroupName(""); setGroupDesc(""); setSelectedGroupUsers({});
         setActiveTab("chats");
         openChat(chatId);
       }
@@ -1140,6 +1193,7 @@
       async function updateLastMessage(chatId, msgPayload) {
         await db.ref("chats/" + chatId).update({
           lastMessage: {
+            id: msgPayload.id || null,
             text: getMessagePreviewText(msgPayload),
             senderUid: currentUser.uid,
             senderName: currentUser.nick,
@@ -1152,63 +1206,62 @@
         if (e) e.preventDefault();
         if (!currentUser || !activeChatId) return;
         const trimmed = text.trim();
-        if (!trimmed && !editingMsg) return;
 
         if (editingMsg) {
+          if (!trimmed) return; // нельзя сохранить пустое
           await db.ref(`chats/${activeChatId}/messages/${editingMsg.id}`).update({
-            text: trimmed,
-            edited: true,
-            editedAt: Date.now()
+            text: trimmed, edited: true, editedAt: Date.now()
           });
+          // Если редактировалось последнее сообщение — обновляем превью
+          const lmSnap = await db.ref(`chats/${activeChatId}/lastMessage`).once("value");
+          const lm = lmSnap.val();
+          if (lm && lm.id === editingMsg.id) {
+            await db.ref(`chats/${activeChatId}/lastMessage/text`).set(getMessagePreviewText({ ...editingMsg, text: trimmed, edited: true }));
+          }
           setEditingMsg(null);
           setText("");
           return;
         }
 
+        if (!trimmed) return;
+
         const msgPayload = {
-          uid: currentUser.uid,
-          name: currentUser.nick,
-          text: trimmed.slice(0, 2000),
-          ts: Date.now(),
+          uid: currentUser.uid, name: currentUser.nick,
+          text: trimmed.slice(0, 2000), ts: Date.now(),
           readBy: { [currentUser.uid]: true }
         };
         if (replyingTo) {
           msgPayload.replyTo = {
-            id: replyingTo.id,
-            uid: replyingTo.uid,
+            id: replyingTo.id, uid: replyingTo.uid,
             name: replyingTo.name || "Пользователь",
             text: getMessagePreviewText(replyingTo)
           };
         }
 
-        setText("");
-        setReplyingTo(null);
-        setShowStickerPanel(false);
+        setText(""); setReplyingTo(null); setShowStickerPanel(false);
 
-        await db.ref(`chats/${activeChatId}/messages`).push(msgPayload);
-        await updateLastMessage(activeChatId, msgPayload);
+        const ref = db.ref(`chats/${activeChatId}/messages`).push();
+        await ref.set(msgPayload);
+        await updateLastMessage(activeChatId, { ...msgPayload, id: ref.key });
       }
 
       async function sendMediaPayload(payload) {
         if (!currentUser || !activeChatId) return;
         const full = {
-          uid: currentUser.uid,
-          name: currentUser.nick,
-          ts: Date.now(),
-          readBy: { [currentUser.uid]: true },
-          ...payload
+          uid: currentUser.uid, name: currentUser.nick, ts: Date.now(),
+          readBy: { [currentUser.uid]: true }, ...payload
         };
         if (replyingTo) {
           full.replyTo = {
-            id: replyingTo.id,
-            uid: replyingTo.uid,
+            id: replyingTo.id, uid: replyingTo.uid,
             name: replyingTo.name || "Пользователь",
             text: getMessagePreviewText(replyingTo)
           };
           setReplyingTo(null);
         }
-        await db.ref(`chats/${activeChatId}/messages`).push(full);
-        await updateLastMessage(activeChatId, full);
+        const ref = db.ref(`chats/${activeChatId}/messages`).push();
+        await ref.set(full);
+        await updateLastMessage(activeChatId, { ...full, id: ref.key });
       }
 
       async function handleFileChange(e) {
@@ -1220,9 +1273,7 @@
           const dataUrl = await compressImage(file, 900, 0.78);
           await sendMediaPayload({ image: dataUrl, text: text.trim() });
           setText("");
-        } catch {
-          alert("Не удалось обработать изображение");
-        }
+        } catch { alert("Не удалось обработать изображение"); }
       }
 
       async function deleteMessage(msgId) {
@@ -1235,13 +1286,15 @@
         }
 
         const snap = await db.ref(`chats/${activeChatId}/messages`).once("value");
-        const all = Object.values(snap.val() || {}).sort((a, b) => (b.ts || 0) - (a.ts || 0));
-        if (all[0]) {
+        const entries = Object.entries(snap.val() || {}).map(([id, m]) => ({ id, ...m }))
+          .sort((a, b) => (b.ts || 0) - (a.ts || 0));
+        if (entries[0]) {
           await db.ref(`chats/${activeChatId}/lastMessage`).set({
-            text: getMessagePreviewText(all[0]),
-            senderUid: all[0].uid,
-            senderName: all[0].name || "Пользователь",
-            ts: all[0].ts || Date.now()
+            id: entries[0].id,
+            text: getMessagePreviewText(entries[0]),
+            senderUid: entries[0].uid,
+            senderName: entries[0].name || "Пользователь",
+            ts: entries[0].ts || Date.now()
           });
         } else {
           await db.ref(`chats/${activeChatId}/lastMessage`).remove();
@@ -1252,21 +1305,15 @@
         if (!activeChatId || !currentUser) return;
         const path = `chats/${activeChatId}/messages/${msgId}/reactions/${currentUser.uid}`;
         const snap = await db.ref(path).once("value");
-        if (snap.val() === emoji) {
-          await db.ref(path).remove();
-        } else {
-          await db.ref(path).set(emoji);
-        }
+        if (snap.val() === emoji) await db.ref(path).remove();
+        else await db.ref(path).set(emoji);
       }
 
       async function pinMessage(m) {
         if (!activeChatId) return;
         await db.ref(`chats/${activeChatId}/pinnedMessage`).set({
-          id: m.id,
-          uid: m.uid,
-          name: m.name || "Пользователь",
-          text: getMessagePreviewText(m),
-          ts: m.ts || Date.now()
+          id: m.id, uid: m.uid, name: m.name || "Пользователь",
+          text: getMessagePreviewText(m), ts: m.ts || Date.now()
         });
         setMsgActionsId(null);
         addToast("Сообщение закреплено", "Оно отображается сверху чата");
@@ -1277,13 +1324,11 @@
         await db.ref(`chats/${activeChatId}/pinnedMessage`).remove();
       }
 
-      // === Запись голосового и видеокружка ===
+      // === Запись голосового ===
       async function startVoiceRecording() {
         if (recMode || recProcessing) return;
         try {
-          if (!navigator.mediaDevices || !window.MediaRecorder) {
-            return alert("Ваш браузер не поддерживает запись аудио");
-          }
+          if (!navigator.mediaDevices || !window.MediaRecorder) return alert("Ваш браузер не поддерживает запись аудио");
           const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
           mediaStreamRef.current = stream;
           chunksRef.current = [];
@@ -1295,42 +1340,30 @@
           const recorder = mime ? new MediaRecorder(stream, { mimeType: mime }) : new MediaRecorder(stream);
           mediaRecorderRef.current = recorder;
 
-          recorder.ondataavailable = (ev) => {
-            if (ev.data && ev.data.size > 0) chunksRef.current.push(ev.data);
-          };
+          recorder.ondataavailable = (ev) => { if (ev.data && ev.data.size > 0) chunksRef.current.push(ev.data); };
 
           recorder.onstop = async () => {
             const duration = recSecondsRef.current;
             const blob = new Blob(chunksRef.current, { type: recorder.mimeType || "audio/webm" });
             stopAllRecordingCleanup();
             setRecMode(null);
-            setRecSeconds(0);
-            if (duration < 1) return;
-            if (blob.size > 4 * 1024 * 1024) {
-              return alert("Голосовое слишком большое, попробуйте короче");
-            }
+            if (duration < 1) { recSecondsRef.current = 0; return; }
+            if (blob.size > 4 * 1024 * 1024) { recSecondsRef.current = 0; return alert("Голосовое слишком большое, попробуйте короче"); }
             try {
               setRecProcessing(true);
               const dataUrl = await fileToDataUrl(blob);
               await sendMediaPayload({ type: "voice", audio: dataUrl, duration });
-            } catch {
-              alert("Не удалось отправить голосовое");
-            } finally {
-              setRecProcessing(false);
-            }
+            } catch { alert("Не удалось отправить голосовое"); }
+            finally { setRecProcessing(false); recSecondsRef.current = 0; }
           };
 
           recSecondsRef.current = 0;
-          setRecSeconds(0);
           setRecMode("voice");
           recorder.start(250);
 
           recTimerRef.current = setInterval(() => {
             recSecondsRef.current += 1;
-            setRecSeconds(recSecondsRef.current);
-            if (recSecondsRef.current >= 120) {
-              stopVoiceRecording();
-            }
+            if (recSecondsRef.current >= 120) stopVoiceRecording(true);
           }, 1000);
         } catch (err) {
           alert("Не удалось получить доступ к микрофону: " + (err.message || ""));
@@ -1341,35 +1374,35 @@
         const rec = mediaRecorderRef.current;
         if (!rec) return;
         if (!send) {
+          // Отмена — полная очистка сразу
           rec.ondataavailable = null;
           rec.onstop = null;
-        }
-        if (rec.state !== "inactive") {
-          try { rec.stop(); } catch {}
-        } else {
+          if (rec.state !== "inactive") { try { rec.stop(); } catch {} }
           stopAllRecordingCleanup();
           setRecMode(null);
-          setRecSeconds(0);
+          setRecProcessing(false);
+          recSecondsRef.current = 0;
+          return;
+        }
+        if (rec.state !== "inactive") { try { rec.stop(); } catch {} }
+        else {
+          stopAllRecordingCleanup();
+          setRecMode(null);
+          recSecondsRef.current = 0;
         }
       }
 
+      // === Запись видеокружка ===
       async function startVideoCircle() {
         if (recMode || recProcessing) return;
         try {
-          if (!navigator.mediaDevices || !window.MediaRecorder) {
-            return alert("Ваш браузер не поддерживает запись видео");
-          }
+          if (!navigator.mediaDevices || !window.MediaRecorder) return alert("Ваш браузер не поддерживает запись видео");
           const stream = await navigator.mediaDevices.getUserMedia({
             video: { facingMode: "user", width: { ideal: 360 }, height: { ideal: 360 } },
             audio: true
           });
           mediaStreamRef.current = stream;
           chunksRef.current = [];
-
-          if (videoPreviewRef.current) {
-            videoPreviewRef.current.srcObject = stream;
-            videoPreviewRef.current.play().catch(() => {});
-          }
 
           const mime = MediaRecorder.isTypeSupported("video/webm;codecs=vp9,opus")
             ? "video/webm;codecs=vp9,opus"
@@ -1381,42 +1414,30 @@
           const recorder = mime ? new MediaRecorder(stream, { ...options, mimeType: mime }) : new MediaRecorder(stream, options);
           mediaRecorderRef.current = recorder;
 
-          recorder.ondataavailable = (ev) => {
-            if (ev.data && ev.data.size > 0) chunksRef.current.push(ev.data);
-          };
+          recorder.ondataavailable = (ev) => { if (ev.data && ev.data.size > 0) chunksRef.current.push(ev.data); };
 
           recorder.onstop = async () => {
             const duration = Math.min(60, Math.max(1, recSecondsRef.current));
             const blob = new Blob(chunksRef.current, { type: recorder.mimeType || "video/webm" });
             stopAllRecordingCleanup();
             setRecMode(null);
-            setRecSeconds(0);
-            if (duration < 1) return;
-            if (blob.size > 6 * 1024 * 1024) {
-              return alert("Видеокружок получился слишком большим — запишите короче");
-            }
+            if (duration < 1) { recSecondsRef.current = 0; return; }
+            if (blob.size > 6 * 1024 * 1024) { recSecondsRef.current = 0; return alert("Видеокружок получился слишком большим — запишите короче"); }
             try {
               setRecProcessing(true);
               const dataUrl = await fileToDataUrl(blob);
               await sendMediaPayload({ type: "videoCircle", videoCircle: dataUrl, duration });
-            } catch {
-              alert("Не удалось отправить видеокружок");
-            } finally {
-              setRecProcessing(false);
-            }
+            } catch { alert("Не удалось отправить видеокружок"); }
+            finally { setRecProcessing(false); recSecondsRef.current = 0; }
           };
 
           recSecondsRef.current = 0;
-          setRecSeconds(0);
           setRecMode("videoCircle");
           recorder.start(300);
 
           recTimerRef.current = setInterval(() => {
             recSecondsRef.current += 1;
-            setRecSeconds(recSecondsRef.current);
-            if (recSecondsRef.current >= 60) {
-              stopVideoCircleRecording();
-            }
+            if (recSecondsRef.current >= 60) stopVideoCircleRecording(true);
           }, 1000);
         } catch (err) {
           alert("Не удалось получить доступ к камере: " + (err.message || ""));
@@ -1429,15 +1450,31 @@
         if (!send) {
           rec.ondataavailable = null;
           rec.onstop = null;
-        }
-        if (rec.state !== "inactive") {
-          try { rec.stop(); } catch {}
-        } else {
+          if (rec.state !== "inactive") { try { rec.stop(); } catch {} }
           stopAllRecordingCleanup();
           setRecMode(null);
-          setRecSeconds(0);
+          setRecProcessing(false);
+          recSecondsRef.current = 0;
+          return;
+        }
+        if (rec.state !== "inactive") { try { rec.stop(); } catch {} }
+        else {
+          stopAllRecordingCleanup();
+          setRecMode(null);
+          recSecondsRef.current = 0;
         }
       }
+
+      // Привязка потока к превью-видео ПОСЛЕ монтирования (фикс чёрного круга)
+      useEffect(() => {
+        if (recMode !== "videoCircle") return;
+        const v = videoPreviewRef.current;
+        const stream = mediaStreamRef.current;
+        if (v && stream) {
+          v.srcObject = stream;
+          v.play().catch(() => {});
+        }
+      }, [recMode]);
 
       // === Профиль ===
       async function handleProfileAvatarFile(e) {
@@ -1453,30 +1490,31 @@
             setCurrentUser((u) => ({ ...u, avatarUrl: data }));
             addToast("Аватар обновлён", "Фото профиля успешно изменено");
           }
-        } catch {
-          alert("Не удалось обработать фото");
-        }
+        } catch { alert("Не удалось обработать фото"); }
       }
 
       async function saveProfile() {
         if (!currentUser || profileSaving) return;
         const newUsername = cleanUsernameFn(profileUsername);
-        if (newUsername.length < 3 || newUsername.length > 24) {
-          return alert("Юзернейм (@username) должен быть от 3 до 24 символов (a-z, 0-9, _)");
-        }
+        if (newUsername.length < 3 || newUsername.length > 24) return alert("Юзернейм (@username) должен быть от 3 до 24 символов (a-z, 0-9, _)");
         if (!profileNick.trim()) return alert("Ник не может быть пустым");
 
         setProfileSaving(true);
+        let oldRemoved = false;
+        const oldUsername = currentUser.username;
+
         try {
-          const oldUsername = currentUser.username;
+          const authEmail = currentUser.authEmail || `${oldUsername}@pulse.app`;
           if (newUsername !== oldUsername) {
             const snap = await db.ref("usernames/" + newUsername).once("value");
             if (snap.exists() && snap.val()?.uid !== currentUser.uid) {
               setProfileSaving(false);
               return alert(`Юзернейм @${newUsername} уже занят! Выберите другой.`);
             }
-            const authEmail = currentUser.authEmail || `${oldUsername}@pulse.app`;
-            if (oldUsername) await db.ref("usernames/" + oldUsername).remove();
+            if (oldUsername) {
+              await db.ref("usernames/" + oldUsername).remove();
+              oldRemoved = true;
+            }
             await db.ref("usernames/" + newUsername).set({ uid: currentUser.uid, authEmail });
           }
 
@@ -1491,10 +1529,17 @@
           setShowEditProfile(false);
           addToast("Профиль сохранён", `Ваш юзернейм: @${newUsername}`);
         } catch (err) {
+          // Откат: если старый сняли, а новый не записали — вернём старый
+          if (oldRemoved && oldUsername) {
+            try {
+              await db.ref("usernames/" + oldUsername).set({
+                uid: currentUser.uid,
+                authEmail: currentUser.authEmail || `${oldUsername}@pulse.app`
+              });
+            } catch {}
+          }
           alert("Ошибка сохранения: " + (err.message || "попробуйте ещё раз"));
-        } finally {
-          setProfileSaving(false);
-        }
+        } finally { setProfileSaving(false); }
       }
 
       async function savePrivacySettings() {
@@ -1509,11 +1554,8 @@
       async function enableNotifications() {
         if (typeof Notification === "undefined") return alert("Браузер не поддерживает уведомления");
         const res = await Notification.requestPermission();
-        if (res === "granted") {
-          addToast("Уведомления включены", "Вы будете получать уведомления о новых сообщениях");
-        } else {
-          addToast("Уведомления запрещены", "Разрешите их в настройках браузера");
-        }
+        if (res === "granted") addToast("Уведомления включены", "Вы будете получать уведомления о новых сообщениях");
+        else addToast("Уведомления запрещены", "Разрешите их в настройках браузера");
       }
 
       // === Стикеры и GIF ===
@@ -1521,13 +1563,9 @@
         if (!currentUser || !url.trim()) return;
         const key = "s" + Date.now();
         const cleanUrl = url.trim();
-        if (stickerTab === "stickers") {
-          await db.ref(`users/${currentUser.uid}/stickers/${key}`).set(cleanUrl);
-        } else {
-          await db.ref(`users/${currentUser.uid}/gifs/${key}`).set(cleanUrl);
-        }
-        setNewStickerUrl("");
-        setAddingSticker(false);
+        if (stickerTab === "stickers") await db.ref(`users/${currentUser.uid}/stickers/${key}`).set(cleanUrl);
+        else await db.ref(`users/${currentUser.uid}/gifs/${key}`).set(cleanUrl);
+        setNewStickerUrl(""); setAddingSticker(false);
         addToast("Добавлено", stickerTab === "stickers" ? "Стикер сохранён" : "GIF сохранён");
       }
 
@@ -1537,22 +1575,14 @@
         if (!file || !currentUser) return;
         try {
           let dataUrl;
-          if (file.type === "image/gif") {
-            dataUrl = await fileToDataUrl(file);
-          } else {
-            dataUrl = await compressImage(file, 320, 0.85);
-          }
+          if (file.type === "image/gif") dataUrl = await fileToDataUrl(file);
+          else dataUrl = await compressImage(file, 320, 0.85);
           const key = "s" + Date.now();
-          if (stickerTab === "stickers") {
-            await db.ref(`users/${currentUser.uid}/stickers/${key}`).set(dataUrl);
-          } else {
-            await db.ref(`users/${currentUser.uid}/gifs/${key}`).set(dataUrl);
-          }
+          if (stickerTab === "stickers") await db.ref(`users/${currentUser.uid}/stickers/${key}`).set(dataUrl);
+          else await db.ref(`users/${currentUser.uid}/gifs/${key}`).set(dataUrl);
           setAddingSticker(false);
           addToast("Добавлено", stickerTab === "stickers" ? "Стикер загружен" : "GIF загружен");
-        } catch {
-          alert("Не удалось загрузить файл");
-        }
+        } catch { alert("Не удалось загрузить файл"); }
       }
 
       async function sendSticker(url) {
@@ -1561,29 +1591,35 @@
         await sendMediaPayload(stickerTab === "stickers" ? { sticker: url } : { gif: url });
       }
 
-      // Данные/память
       async function openDataModal() {
         setSettingsModal("data");
         try {
           if (navigator.storage && navigator.storage.estimate) {
             const est = await navigator.storage.estimate();
             setStorageEstimate(est);
-          } else {
-            setStorageEstimate(null);
-          }
-        } catch {
-          setStorageEstimate(null);
-        }
+          } else setStorageEstimate(null);
+        } catch { setStorageEstimate(null); }
       }
 
+      // Чистим только свои ключи — auth-сессию не трогаем
       function clearLocalCache() {
         try {
-          const themeVal = localStorage.getItem("pulse_theme");
-          localStorage.clear();
-          if (themeVal) localStorage.setItem("pulse_theme", themeVal);
-          addToast("Кэш очищен", "Локальные данные сброшены");
-          setTimeout(() => window.location.reload(), 500);
+          const keys = [];
+          for (let i = 0; i < localStorage.length; i++) {
+            const k = localStorage.key(i);
+            if (k && k.startsWith("pulse_") && k !== "pulse_theme") keys.push(k);
+          }
+          keys.forEach((k) => localStorage.removeItem(k));
+          addToast("Кэш очищен", "Локальные данные приложения сброшены");
         } catch {}
+      }
+
+      async function leaveGroup() {
+        if (!confirm("Выйти из группы?")) return;
+        await db.ref(`chats/${activeChatId}/members/${currentUser.uid}`).remove();
+        await db.ref(`chats/${activeChatId}/admins/${currentUser.uid}`).remove();
+        setShowChatMenu(false);
+        setActiveChatId(null);
       }
 
       if (!authReady) {
@@ -1594,60 +1630,74 @@
         );
       }
 
-      if (!currentUser) {
-        return <AuthScreen initialNotice={authNotice} />;
-      }
+      if (!currentUser) return <AuthScreen initialNotice={authNotice} />;
 
       const isAdmin = activeChat?.type === "group" && !!(activeChat.admins?.[currentUser.uid]);
 
-      const allOtherUsers = Object.values(usersMap)
-        .filter((u) => u.uid !== currentUser.uid)
-        .sort((a, b) => {
-          const scoreA = (isUserOnline(a) ? 1e15 : a.lastSeen || 0);
-          const scoreB = (isUserOnline(b) ? 1e15 : b.lastSeen || 0);
-          return scoreB - scoreA;
-        })
-        .filter((u) => {
-          if (!newChatSearch.trim()) return true;
-          const q = newChatSearch.toLowerCase();
-          return (u.nick || "").toLowerCase().includes(q) || (u.username || "").toLowerCase().includes(q);
-        });
+      // Мемоизированные списки
+      const sortedOtherUsers = useMemo(() => {
+        return Object.values(usersMap)
+          .filter((u) => u.uid !== currentUser.uid)
+          .sort((a, b) => {
+            const sa = isUserOnline(a) ? 1e15 : (a.lastSeen || 0);
+            const sb = isUserOnline(b) ? 1e15 : (b.lastSeen || 0);
+            return sb - sa;
+          });
+      }, [usersMap, currentUser.uid]);
 
-      const contactsList = Object.values(usersMap)
-        .filter((u) => u.uid !== currentUser.uid)
-        .sort((a, b) => {
-          const scoreA = (isUserOnline(a) ? 1e15 : a.lastSeen || 0);
-          const scoreB = (isUserOnline(b) ? 1e15 : b.lastSeen || 0);
-          return scoreB - scoreA;
-        })
-        .filter((u) => {
-          if (!contactSearch.trim()) return true;
-          const q = contactSearch.toLowerCase();
-          return (u.nick || "").toLowerCase().includes(q) || (u.username || "").toLowerCase().includes(q);
-        });
+      const allOtherUsers = useMemo(() => {
+        const q = newChatSearch.trim().toLowerCase();
+        if (!q) return sortedOtherUsers;
+        return sortedOtherUsers.filter((u) =>
+          (u.nick || "").toLowerCase().includes(q) || (u.username || "").toLowerCase().includes(q));
+      }, [sortedOtherUsers, newChatSearch]);
 
-      const onlineCount = Object.values(usersMap).filter((u) => isUserOnline(u)).length;
-      const mediaMessages = messages.filter((m) => m.image).slice(-9).reverse();
-      const filteredMessages = chatSearch.trim()
-        ? messages.filter((m) => (m.text || "").toLowerCase().includes(chatSearch.toLowerCase()))
-        : messages;
-      const groupMembersCount = activeChat?.type === "group" ? Object.keys(activeChat.members || {}).length : 0;
+      const contactsList = useMemo(() => {
+        const q = contactSearch.trim().toLowerCase();
+        if (!q) return sortedOtherUsers;
+        return sortedOtherUsers.filter((u) =>
+          (u.nick || "").toLowerCase().includes(q) || (u.username || "").toLowerCase().includes(q));
+      }, [sortedOtherUsers, contactSearch]);
+
+      const onlineCount = useMemo(() => Object.values(usersMap).filter((u) => isUserOnline(u)).length, [usersMap]);
+
+      // Медиа в профиле — из ВСЕХ моих чатов (раньше брали из активного, он всегда пустой)
+      const profileMedia = useMemo(() => {
+        if (!currentUser) return [];
+        const me = currentUser.uid;
+        const acc = [];
+        for (const [cid, chat] of Object.entries(chatsMap)) {
+          if (!chat?.members?.[me]) continue;
+          for (const [mid, m] of Object.entries(chat.messages || {})) {
+            if (m.image) acc.push({ id: cid + "/" + mid, image: m.image, ts: m.ts || 0 });
+          }
+        }
+        acc.sort((a, b) => b.ts - a.ts);
+        return acc.slice(0, 9);
+      }, [chatsMap, currentUser]);
+
+      const filteredMessages = useMemo(() => (
+        chatSearch.trim()
+          ? messages.filter((m) => (m.text || "").toLowerCase().includes(chatSearch.toLowerCase()))
+          : messages
+      ), [messages, chatSearch]);
+
+      const hasMoreMessages = messages.length > 0 && messages.length >= messagesLimit;
 
       const stickersToShow = [...userStickers, ...DEFAULT_STICKERS];
       const gifsToShow = [...userGifs, ...DEFAULT_GIFS];
 
       // === Экран открытого чата ===
       if (activeChat) {
+        const otherMembersUids = Object.keys(activeChat.members || {}).filter((id) => id !== currentUser.uid);
+
         return (
           <div className="h-[100dvh] w-full flex flex-col bg-white dark:bg-vp-darkBg overflow-hidden anim-chat">
             {/* Тосты */}
             <div className="fixed top-4 right-4 z-[100] flex flex-col gap-2 max-w-xs w-full pointer-events-none">
               {toasts.map((t) => (
-                <div
-                  key={t.id}
-                  onClick={() => { if (t.chatId) openChat(t.chatId); }}
-                  className="pointer-events-auto anim-toast bg-white dark:bg-vp-darkCard border border-zinc-200 dark:border-vp-darkBorder shadow-lg rounded-2xl p-3 flex items-start gap-3 cursor-pointer"
-                >
+                <div key={t.id} onClick={() => { if (t.chatId) openChat(t.chatId); }}
+                  className="pointer-events-auto anim-toast bg-white dark:bg-vp-darkCard border border-zinc-200 dark:border-vp-darkBorder shadow-lg rounded-2xl p-3 flex items-start gap-3 cursor-pointer">
                   <div className="w-9 h-9 rounded-full bg-vp-blue text-white flex items-center justify-center flex-shrink-0">
                     <Icon name="message" size={18} />
                   </div>
@@ -1659,108 +1709,80 @@
               ))}
             </div>
 
-            {/* Шапка чата */}
-            <header className="h-16 px-3 sm:px-4 border-b border-zinc-200 dark:border-vp-darkBorder flex items-center justify-between gap-2 bg-white/95 dark:bg-vp-darkSurface backdrop-blur z-20 flex-shrink-0">
-              <div className="flex items-center gap-2.5 min-w-0">
-                <button
-                  onClick={() => setActiveChatId(null)}
-                  className="w-9 h-9 rounded-full hover:bg-zinc-100 dark:hover:bg-vp-darkCard flex items-center justify-center text-zinc-600 dark:text-zinc-300 transition"
-                >
-                  <Icon name="back" size={22} />
-                </button>
-                <div className="relative">
-                  {activeChat.type === "group" ? (
-                    <Avatar name={activeTitle} group size="sm" />
-                  ) : (
+            {/* Шапка чата (по скриншоту) */}
+            <header className="px-3 py-2 flex items-center gap-2 z-20 flex-shrink-0">
+              <button onClick={goBack}
+                className="w-12 h-12 rounded-full bg-zinc-100 dark:bg-vp-darkCard hover:bg-zinc-200 dark:hover:bg-vp-darkSurface flex items-center justify-center text-zinc-600 dark:text-zinc-200 flex-shrink-0 transition">
+                <Icon name="back" size={22} />
+              </button>
+
+              <div className="flex-1 min-w-0 flex items-center gap-2.5 px-2 h-14 rounded-full bg-zinc-100 dark:bg-vp-darkCard">
+                {activeChat.type === "saved" ? (
+                  <SavedAvatar size="sm" />
+                ) : activeChat.type === "group" ? (
+                  <Avatar name={activeTitle} group size="sm" />
+                ) : (
+                  <div className="relative flex-shrink-0">
                     <Avatar user={activeDmUser} size="sm" />
-                  )}
-                  {isUserOnline(activeDmUser) && (
-                    <span className="absolute bottom-0 right-0 w-2.5 h-2.5 bg-emerald-500 border-2 border-white dark:border-vp-darkSurface rounded-full" />
-                  )}
-                </div>
-                <div className="min-w-0">
-                  <div className="font-bold text-sm sm:text-base truncate">{activeTitle}</div>
+                    {isUserOnline(activeDmUser) && (
+                      <span className="absolute bottom-0 right-0 w-2.5 h-2.5 bg-emerald-500 border-2 border-zinc-100 dark:border-vp-darkCard rounded-full" />
+                    )}
+                  </div>
+                )}
+                <div className="min-w-0 flex-1">
+                  <div className="font-bold text-base sm:text-lg truncate leading-tight">{activeTitle}</div>
                   <div className={`text-xs truncate ${isUserOnline(activeDmUser) ? "text-vp-blue" : "text-zinc-400 dark:text-vp-darkMuted"}`}>
                     {activeStatus}
                   </div>
                 </div>
               </div>
 
-              <div className="flex items-center gap-1 flex-shrink-0">
-                <button
-                  onClick={() => addToast("Звонок", "Голосовые звонки в разработке")}
-                  className="w-9 h-9 rounded-full hover:bg-zinc-100 dark:hover:bg-vp-darkCard flex items-center justify-center text-zinc-500 dark:text-vp-darkMuted transition"
-                >
-                  <Icon name="phone" size={19} />
-                </button>
-                <button
-                  onClick={() => setShowChatSearch((v) => !v)}
-                  className="w-9 h-9 rounded-full hover:bg-zinc-100 dark:hover:bg-vp-darkCard flex items-center justify-center text-zinc-500 dark:text-vp-darkMuted transition"
-                >
+              <div className="relative flex items-center gap-0.5 px-1.5 h-14 rounded-full bg-zinc-100 dark:bg-vp-darkCard flex-shrink-0">
+                <button onClick={() => setShowChatSearch((v) => !v)}
+                  className="w-10 h-10 rounded-full hover:bg-zinc-200 dark:hover:bg-vp-darkSurface flex items-center justify-center text-zinc-500 dark:text-zinc-300 transition">
                   <Icon name="search" size={19} />
                 </button>
-                {activeChat.type === "group" && (
-                  <button
-                    onClick={() => setShowMembersModal(true)}
-                    className="w-9 h-9 rounded-full hover:bg-zinc-100 dark:hover:bg-vp-darkCard flex items-center justify-center text-zinc-500 dark:text-vp-darkMuted transition"
-                  >
-                    <Icon name="users" size={19} />
-                  </button>
-                )}
-                <div className="relative">
-                  <button
-                    onClick={() => setShowChatMenu((v) => !v)}
-                    className="w-9 h-9 rounded-full hover:bg-zinc-100 dark:hover:bg-vp-darkCard flex items-center justify-center text-zinc-500 dark:text-vp-darkMuted transition"
-                  >
-                    <Icon name="more" size={19} />
-                  </button>
-                  {showChatMenu && (
-                    <div className="absolute right-0 top-11 w-52 bg-white dark:bg-vp-darkCard border border-zinc-200 dark:border-vp-darkBorder rounded-xl shadow-lg p-1.5 z-50 animate-pop">
-                      {activeChat.type === "group" && (
-                        <button
-                          onClick={() => { setShowMembersModal(true); setShowChatMenu(false); }}
-                          className="w-full text-left px-3 py-2 rounded-lg hover:bg-zinc-50 dark:hover:bg-vp-darkSurface text-sm flex items-center gap-2"
-                        >
-                          <Icon name="users" size={16} /> Участники и админы
-                        </button>
-                      )}
-                      <button
-                        onClick={() => { enableNotifications(); setShowChatMenu(false); }}
-                        className="w-full text-left px-3 py-2 rounded-lg hover:bg-zinc-50 dark:hover:bg-vp-darkSurface text-sm flex items-center gap-2"
-                      >
-                        <Icon name="bell" size={16} /> Уведомления
+                <button onClick={() => setShowChatMenu((v) => !v)}
+                  className="w-10 h-10 rounded-full hover:bg-zinc-200 dark:hover:bg-vp-darkSurface flex items-center justify-center text-zinc-500 dark:text-zinc-300 transition">
+                  <Icon name="more" size={19} />
+                </button>
+
+                {showChatMenu && (
+                  <div className="absolute right-0 top-16 w-56 bg-white dark:bg-vp-darkCard border border-zinc-200 dark:border-vp-darkBorder rounded-xl shadow-lg p-1.5 z-50 animate-pop">
+                    <button onClick={() => { addToast("Звонок", "Голосовые звонки в разработке"); setShowChatMenu(false); }}
+                      className="w-full text-left px-3 py-2 rounded-lg hover:bg-zinc-50 dark:hover:bg-vp-darkSurface text-sm flex items-center gap-2">
+                      <Icon name="phone" size={16} /> Позвонить
+                    </button>
+                    {activeChat.type === "group" && (
+                      <button onClick={() => { setShowMembersModal(true); setShowChatMenu(false); }}
+                        className="w-full text-left px-3 py-2 rounded-lg hover:bg-zinc-50 dark:hover:bg-vp-darkSurface text-sm flex items-center gap-2">
+                        <Icon name="users" size={16} /> Участники и админы
                       </button>
-                      {activeChat.type === "group" && (
-                        <button
-                          onClick={async () => {
-                            if (!confirm("Выйти из группы?")) return;
-                            await db.ref(`chats/${activeChatId}/members/${currentUser.uid}`).remove();
-                            setActiveChatId(null);
-                          }}
-                          className="w-full text-left px-3 py-2 rounded-lg hover:bg-red-50 dark:hover:bg-red-950/40 text-red-600 text-sm flex items-center gap-2"
-                        >
-                          <Icon name="logout" size={16} /> Выйти из группы
-                        </button>
-                      )}
-                    </div>
-                  )}
-                </div>
+                    )}
+                    <button onClick={() => { enableNotifications(); setShowChatMenu(false); }}
+                      className="w-full text-left px-3 py-2 rounded-lg hover:bg-zinc-50 dark:hover:bg-vp-darkSurface text-sm flex items-center gap-2">
+                      <Icon name="bell" size={16} /> Уведомления
+                    </button>
+                    {activeChat.type === "group" && (
+                      <button onClick={leaveGroup}
+                        className="w-full text-left px-3 py-2 rounded-lg hover:bg-red-50 dark:hover:bg-red-950/40 text-red-600 text-sm flex items-center gap-2">
+                        <Icon name="logout" size={16} /> Выйти из группы
+                      </button>
+                    )}
+                  </div>
+                )}
               </div>
             </header>
 
             {/* Закреплённое сообщение */}
             {activeChat.pinnedMessage && (
               <div className="px-4 py-2 bg-white/95 dark:bg-vp-darkSurface border-b border-zinc-200 dark:border-vp-darkBorder flex items-center justify-between gap-2 text-xs z-10">
-                <button
-                  onClick={() => {
-                    const id = activeChat.pinnedMessage.id;
-                    setHighlightMsgId(id);
-                    const el = document.getElementById("msg-" + id);
-                    el?.scrollIntoView({ behavior: "smooth", block: "center" });
-                    setTimeout(() => setHighlightMsgId(null), 2500);
-                  }}
-                  className="flex items-center gap-2 min-w-0 text-left flex-1"
-                >
+                <button onClick={() => {
+                  const id = activeChat.pinnedMessage.id;
+                  setHighlightMsgId(id);
+                  document.getElementById("msg-" + id)?.scrollIntoView({ behavior: "smooth", block: "center" });
+                  setTimeout(() => setHighlightMsgId(null), 2500);
+                }} className="flex items-center gap-2 min-w-0 text-left flex-1">
                   <span className="text-vp-blue flex-shrink-0"><Icon name="pin" size={15} /></span>
                   <div className="min-w-0">
                     <div className="text-[11px] font-bold text-vp-blue">Закреплённое сообщение</div>
@@ -1778,12 +1800,8 @@
             {showChatSearch && (
               <div className="px-4 py-2 border-b border-zinc-100 dark:border-vp-darkBorder bg-zinc-50 dark:bg-vp-darkCard flex items-center gap-2 animate-pop">
                 <Icon name="search" size={16} className="text-zinc-400" />
-                <input
-                  value={chatSearch}
-                  onChange={(e) => setChatSearch(e.target.value)}
-                  placeholder="Поиск по сообщениям..."
-                  className="flex-1 bg-transparent outline-none text-sm"
-                />
+                <input value={chatSearch} onChange={(e) => setChatSearch(e.target.value)}
+                  placeholder="Поиск по сообщениям..." className="flex-1 bg-transparent outline-none text-sm" />
                 <button onClick={() => { setShowChatSearch(false); setChatSearch(""); }} className="text-zinc-400">
                   <Icon name="x" size={16} />
                 </button>
@@ -1791,10 +1809,20 @@
             )}
 
             {/* Сообщения */}
-            <div className="flex-1 overflow-y-auto px-3 sm:px-6 py-4 chat-wallpaper space-y-2.5">
+            <div ref={chatScrollRef} onScroll={handleChatScroll}
+              className="flex-1 overflow-y-auto px-3 sm:px-6 py-4 chat-wallpaper space-y-2.5">
+              {hasMoreMessages && (
+                <div className="flex justify-center pb-1">
+                  <button onClick={loadMoreMessages}
+                    className="text-xs font-semibold text-vp-lightBlue bg-white/80 dark:bg-vp-darkCard px-3.5 py-1.5 rounded-full shadow-sm hover:opacity-90 transition">
+                    Показать более ранние
+                  </button>
+                </div>
+              )}
+
               {filteredMessages.length === 0 && (
                 <div className="text-center text-zinc-400 text-sm py-10">
-                  Сообщений пока нет. Напишите первое сообщение!
+                  {chatSearch.trim() ? "Ничего не найдено" : "Сообщений пока нет. Напишите первое сообщение!"}
                 </div>
               )}
 
@@ -1803,19 +1831,18 @@
                 const showDate = !prev || formatDateLabel(prev.ts) !== formatDateLabel(m.ts);
                 const showUnreadDivider = firstUnreadId && m.id === firstUnreadId;
                 const isMe = m.uid === currentUser.uid;
-                const otherMemberUids = Object.keys(activeChat.members || {}).filter((id) => id !== currentUser.uid);
-                const isReadByAll = otherMemberUids.length > 0 && otherMemberUids.every((id) => m.readBy?.[id]);
+                const isReadByAll = otherMembersUids.length > 0 && otherMembersUids.every((id) => m.readBy?.[id]);
                 const senderUser = usersMap[m.uid];
                 const senderName = senderUser?.nick || m.name || "Пользователь";
                 const reactionValues = Object.values(m.reactions || {});
                 const reactionCounts = reactionValues.reduce((acc, em) => {
-                  acc[em] = (acc[em] || 0) + 1;
-                  return acc;
+                  acc[em] = (acc[em] || 0) + 1; return acc;
                 }, {});
                 const myReaction = m.reactions?.[currentUser.uid];
                 const highlighted = highlightMsgId === m.id;
 
-                const isMediaOnly = !m.text && (m.image || m.type === "voice" || m.type === "videoCircle" || m.sticker || m.gif);
+                const isMediaOnly = !m.text && (m.image || m.type === "voice" || m.type === "videoCircle" || m.gif);
+                const bubblePad = m.type === "voice" ? "p-2.5" : (isMediaOnly ? "p-1.5" : "px-3.5 py-2");
 
                 return (
                   <React.Fragment key={m.id}>
@@ -1837,22 +1864,17 @@
                       </div>
                     )}
 
-                    <div
-                      id={"msg-" + m.id}
+                    <div id={"msg-" + m.id}
                       className={`flex ${isMe ? "justify-end" : "justify-start"} group relative anim-msg transition-all duration-300 ${
                         highlighted ? "ring-2 ring-vp-blue rounded-2xl p-0.5" : ""
-                      }`}
-                    >
+                      }`}>
                       <div className="max-w-[88%] sm:max-w-[72%] relative">
                         {/* Стикер без пузыря */}
                         {m.sticker ? (
                           <div className="relative">
-                            <img
-                              src={m.sticker}
-                              alt="sticker"
+                            <img src={m.sticker} alt="sticker"
                               className="w-36 h-36 object-contain drop-shadow-md cursor-pointer"
-                              onClick={() => setLightbox(m.sticker)}
-                            />
+                              onClick={() => setLightbox(m.sticker)} />
                             <div className="flex items-center justify-end gap-1 text-[10px] text-zinc-400 dark:text-vp-darkMuted pr-1">
                               <span>{formatTime(m.ts)}</span>
                               {isMe && (
@@ -1865,15 +1887,12 @@
                         ) : (
                           <div
                             onDoubleClick={() => { setReplyingTo(m); setEditingMsg(null); }}
-                            className={`relative shadow-sm ${
-                              isMediaOnly ? "p-1.5" : "px-3.5 py-2"
-                            } rounded-2xl text-sm ${
+                            className={`relative shadow-sm ${bubblePad} rounded-2xl text-sm ${
                               isMe
                                 ? "bg-vp-blue text-white rounded-br-sm"
                                 : "bg-white dark:bg-vp-darkCard text-zinc-900 dark:text-vp-darkText border border-zinc-200/70 dark:border-vp-darkBorder rounded-bl-sm"
-                            }`}
-                          >
-                            {!isMe && activeChat.type === "group" && !m.sticker && (
+                            }`}>
+                            {!isMe && activeChat.type === "group" && (
                               <div className="text-xs font-bold text-vp-blue dark:text-vp-lightBlue mb-1 px-1">{senderName}</div>
                             )}
 
@@ -1885,25 +1904,18 @@
                             )}
 
                             {m.image && (
-                              <img
-                                src={m.image}
-                                alt="attachment"
-                                onClick={() => setLightbox(m.image)}
-                                className="rounded-xl max-h-64 w-auto cursor-pointer border border-black/10"
-                              />
+                              <img src={m.image} alt="attachment" onClick={() => setLightbox(m.image)}
+                                className="rounded-xl max-h-64 w-auto cursor-pointer border border-black/10" />
                             )}
 
                             {m.gif && (
-                              <img
-                                src={m.gif}
-                                alt="gif"
-                                onClick={() => setLightbox(m.gif)}
-                                className="rounded-xl max-h-56 w-auto cursor-pointer"
-                              />
+                              <img src={m.gif} alt="gif" onClick={() => setLightbox(m.gif)}
+                                className="rounded-xl max-h-56 w-auto cursor-pointer" />
                             )}
 
                             {m.type === "voice" && m.audio && (
-                              <VoiceMessagePlayer src={m.audio} duration={m.duration} />
+                              <VoiceMessagePlayer src={m.audio} duration={m.duration} isMe={isMe} seed={m.id}
+                                onTranscribe={() => addToast("Расшифровка", "Функция появится позже")} />
                             )}
 
                             {m.type === "videoCircle" && m.videoCircle && (
@@ -1926,21 +1938,16 @@
                               )}
                             </div>
 
-                            {/* Реакции */}
                             {Object.keys(reactionCounts).length > 0 && (
                               <div className={`flex flex-wrap gap-1 mt-1 ${isMe ? "justify-end" : "justify-start"}`}>
                                 {Object.entries(reactionCounts).map(([em, count]) => (
-                                  <button
-                                    key={em}
-                                    onClick={() => toggleReaction(m.id, em)}
+                                  <button key={em} onClick={() => toggleReaction(m.id, em)}
                                     className={`px-1.5 py-0.5 rounded-full text-xs flex items-center gap-1 transition ${
                                       myReaction === em
                                         ? "bg-vp-blue/30 border border-vp-blue text-white"
                                         : "bg-black/20 dark:bg-white/10 text-zinc-100"
-                                    }`}
-                                  >
-                                    <span>{em}</span>
-                                    <span className="text-[10px]">{count}</span>
+                                    }`}>
+                                    <span>{em}</span><span className="text-[10px]">{count}</span>
                                   </button>
                                 ))}
                               </div>
@@ -1948,64 +1955,46 @@
                           </div>
                         )}
 
-                        {/* Меню действий с сообщением */}
+                        {/* Кнопка действий */}
                         <button
                           onClick={() => setMsgActionsId(msgActionsId === m.id ? null : m.id)}
-                          className={`absolute -top-2 ${isMe ? "-left-7" : "-right-7"} w-7 h-7 rounded-full bg-white dark:bg-vp-darkSurface border border-zinc-200 dark:border-vp-darkBorder text-zinc-500 flex items-center justify-center shadow-sm opacity-80 hover:opacity-100 transition`}
-                        >
+                          className={`absolute -top-2 ${isMe ? "-left-7" : "-right-7"} w-7 h-7 rounded-full bg-white dark:bg-vp-darkSurface border border-zinc-200 dark:border-vp-darkBorder text-zinc-500 flex items-center justify-center shadow-sm opacity-80 hover:opacity-100 transition`}>
                           <Icon name="more" size={14} />
                         </button>
 
                         {msgActionsId === m.id && (
-                          <div className={`absolute z-40 top-7 ${isMe ? "right-0" : "left-0"} bg-white dark:bg-vp-darkCard border border-zinc-200 dark:border-vp-darkBorder rounded-xl shadow-xl p-1.5 w-52 animate-pop`}>
-                            {/* Быстрые реакции */}
+                          <div className={`absolute z-50 top-7 ${isMe ? "right-0" : "left-0"} bg-white dark:bg-vp-darkCard border border-zinc-200 dark:border-vp-darkBorder rounded-xl shadow-xl p-1.5 w-52 animate-pop`}>
                             <div className="flex items-center justify-between gap-1 px-1.5 pb-1.5 mb-1 border-b border-zinc-100 dark:border-vp-darkBorder">
                               {QUICK_REACTIONS.slice(0, 6).map((em) => (
-                                <button
-                                  key={em}
-                                  onClick={() => { toggleReaction(m.id, em); setMsgActionsId(null); }}
-                                  className={`text-lg hover:scale-125 transition ${myReaction === em ? "scale-125" : ""}`}
-                                >
+                                <button key={em} onClick={() => { toggleReaction(m.id, em); setMsgActionsId(null); }}
+                                  className={`text-lg hover:scale-125 transition ${myReaction === em ? "scale-125" : ""}`}>
                                   {em}
                                 </button>
                               ))}
                             </div>
-                            <button
-                              onClick={() => { setReplyingTo(m); setEditingMsg(null); setMsgActionsId(null); }}
-                              className="w-full text-left px-2.5 py-2 text-xs rounded-lg hover:bg-zinc-50 dark:hover:bg-vp-darkSurface flex items-center gap-2"
-                            >
+                            <button onClick={() => { setReplyingTo(m); setEditingMsg(null); setMsgActionsId(null); }}
+                              className="w-full text-left px-2.5 py-2 text-xs rounded-lg hover:bg-zinc-50 dark:hover:bg-vp-darkSurface flex items-center gap-2">
                               <Icon name="reply" size={14} /> Ответить
                             </button>
                             {isMe && m.text && !m.image && !m.sticker && !m.gif && m.type !== "voice" && m.type !== "videoCircle" && (
-                              <button
-                                onClick={() => { setEditingMsg(m); setText(m.text); setReplyingTo(null); setMsgActionsId(null); }}
-                                className="w-full text-left px-2.5 py-2 text-xs rounded-lg hover:bg-zinc-50 dark:hover:bg-vp-darkSurface flex items-center gap-2"
-                              >
+                              <button onClick={() => { setEditingMsg(m); setText(m.text); setReplyingTo(null); setMsgActionsId(null); }}
+                                className="w-full text-left px-2.5 py-2 text-xs rounded-lg hover:bg-zinc-50 dark:hover:bg-vp-darkSurface flex items-center gap-2">
                                 <Icon name="edit" size={14} /> Редактировать
                               </button>
                             )}
-                            <button
-                              onClick={() => pinMessage(m)}
-                              className="w-full text-left px-2.5 py-2 text-xs rounded-lg hover:bg-zinc-50 dark:hover:bg-vp-darkSurface flex items-center gap-2"
-                            >
+                            <button onClick={() => pinMessage(m)}
+                              className="w-full text-left px-2.5 py-2 text-xs rounded-lg hover:bg-zinc-50 dark:hover:bg-vp-darkSurface flex items-center gap-2">
                               <Icon name="pin" size={14} /> {activeChat.pinnedMessage?.id === m.id ? "Закреплено" : "Закрепить"}
                             </button>
-                            {(m.text || m.type === "voice") && (
-                              <button
-                                onClick={() => {
-                                  if (m.text) navigator.clipboard?.writeText(m.text);
-                                  setMsgActionsId(null);
-                                }}
-                                className="w-full text-left px-2.5 py-2 text-xs rounded-lg hover:bg-zinc-50 dark:hover:bg-vp-darkSurface flex items-center gap-2"
-                              >
+                            {m.text && (
+                              <button onClick={() => { navigator.clipboard?.writeText(m.text); setMsgActionsId(null); }}
+                                className="w-full text-left px-2.5 py-2 text-xs rounded-lg hover:bg-zinc-50 dark:hover:bg-vp-darkSurface flex items-center gap-2">
                                 <Icon name="copy" size={14} /> Копировать
                               </button>
                             )}
                             {(isMe || isAdmin) && (
-                              <button
-                                onClick={() => deleteMessage(m.id)}
-                                className="w-full text-left px-2.5 py-2 text-xs rounded-lg hover:bg-red-50 dark:hover:bg-red-950/40 text-red-600 dark:text-red-400 flex items-center gap-2"
-                              >
+                              <button onClick={() => deleteMessage(m.id)}
+                                className="w-full text-left px-2.5 py-2 text-xs rounded-lg hover:bg-red-50 dark:hover:bg-red-950/40 text-red-600 dark:text-red-400 flex items-center gap-2">
                                 <Icon name="trash" size={14} /> Удалить
                               </button>
                             )}
@@ -2031,10 +2020,8 @@
                       {getMessagePreviewText(editingMsg || replyingTo)}
                     </div>
                   </div>
-                  <button
-                    onClick={() => { setReplyingTo(null); setEditingMsg(null); if (editingMsg) setText(""); }}
-                    className="text-zinc-400 p-1"
-                  >
+                  <button onClick={() => { setReplyingTo(null); setEditingMsg(null); if (editingMsg) setText(""); }}
+                    className="text-zinc-400 p-1">
                     <Icon name="x" size={16} />
                   </button>
                 </div>
@@ -2045,44 +2032,29 @@
                 <div className="mb-2 p-3 bg-zinc-50 dark:bg-vp-darkCard border border-zinc-200 dark:border-vp-darkBorder rounded-2xl animate-pop">
                   <div className="flex items-center justify-between gap-2 mb-2.5">
                     <div className="flex gap-1 bg-zinc-200/70 dark:bg-vp-darkSurface p-1 rounded-xl">
-                      <button
-                        type="button"
-                        onClick={() => { setStickerTab("stickers"); setAddingSticker(false); }}
-                        className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition ${stickerTab === "stickers" ? "bg-vp-blue text-white" : "text-zinc-500 dark:text-vp-darkMuted"}`}
-                      >
+                      <button type="button" onClick={() => { setStickerTab("stickers"); setAddingSticker(false); }}
+                        className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition ${stickerTab === "stickers" ? "bg-vp-blue text-white" : "text-zinc-500 dark:text-vp-darkMuted"}`}>
                         Стикеры
                       </button>
-                      <button
-                        type="button"
-                        onClick={() => { setStickerTab("gifs"); setAddingSticker(false); }}
-                        className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition ${stickerTab === "gifs" ? "bg-vp-blue text-white" : "text-zinc-500 dark:text-vp-darkMuted"}`}
-                      >
+                      <button type="button" onClick={() => { setStickerTab("gifs"); setAddingSticker(false); }}
+                        className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition ${stickerTab === "gifs" ? "bg-vp-blue text-white" : "text-zinc-500 dark:text-vp-darkMuted"}`}>
                         GIF
                       </button>
                     </div>
-                    <button
-                      type="button"
-                      onClick={() => setAddingSticker((v) => !v)}
-                      className="px-2.5 py-1.5 rounded-xl bg-vp-blue/15 text-vp-lightBlue text-xs font-bold flex items-center gap-1"
-                    >
+                    <button type="button" onClick={() => setAddingSticker((v) => !v)}
+                      className="px-2.5 py-1.5 rounded-xl bg-vp-blue/15 text-vp-lightBlue text-xs font-bold flex items-center gap-1">
                       <Icon name="plus" size={14} /> Добавить
                     </button>
                   </div>
 
                   {addingSticker && (
                     <div className="mb-3 p-2.5 rounded-xl bg-white dark:bg-vp-darkSurface border border-zinc-200 dark:border-vp-darkBorder space-y-2 animate-pop">
-                      <input
-                        value={newStickerUrl}
-                        onChange={(e) => setNewStickerUrl(e.target.value)}
+                      <input value={newStickerUrl} onChange={(e) => setNewStickerUrl(e.target.value)}
                         placeholder={stickerTab === "stickers" ? "Ссылка на стикер (PNG/WebP/GIF)" : "Ссылка на GIF"}
-                        className="w-full px-3 py-2 rounded-lg bg-zinc-100 dark:bg-vp-darkCard text-xs outline-none"
-                      />
+                        className="w-full px-3 py-2 rounded-lg bg-zinc-100 dark:bg-vp-darkCard text-xs outline-none" />
                       <div className="flex gap-2">
-                        <button
-                          type="button"
-                          onClick={() => addStickerFromUrl(newStickerUrl)}
-                          className="flex-1 py-2 rounded-lg bg-vp-blue text-white text-xs font-semibold"
-                        >
+                        <button type="button" onClick={() => addStickerFromUrl(newStickerUrl)}
+                          className="flex-1 py-2 rounded-lg bg-vp-blue text-white text-xs font-semibold">
                           Сохранить по ссылке
                         </button>
                         <label className="flex-1 py-2 rounded-lg bg-zinc-200 dark:bg-vp-darkCard text-xs font-semibold text-center cursor-pointer flex items-center justify-center gap-1">
@@ -2095,12 +2067,8 @@
 
                   <div className="grid grid-cols-4 gap-2 max-h-44 overflow-y-auto no-scrollbar">
                     {(stickerTab === "stickers" ? stickersToShow : gifsToShow).map((url, i) => (
-                      <button
-                        key={i}
-                        type="button"
-                        onClick={() => sendSticker(url)}
-                        className="aspect-square rounded-xl overflow-hidden bg-white/5 hover:scale-105 transition flex items-center justify-center p-1"
-                      >
+                      <button key={i} type="button" onClick={() => sendSticker(url)}
+                        className="aspect-square rounded-xl overflow-hidden bg-white/5 hover:scale-105 transition flex items-center justify-center p-1">
                         <img src={url} alt="sticker" className="max-w-full max-h-full object-contain" />
                       </button>
                     ))}
@@ -2113,21 +2081,17 @@
                 <div className="mb-2 px-3 py-2.5 rounded-2xl bg-red-500/15 border border-red-500/30 flex items-center justify-between gap-3 animate-pop">
                   <div className="flex items-center gap-2.5">
                     <span className="w-3 h-3 rounded-full bg-red-500 rec-dot" />
-                    <span className="font-bold text-sm text-red-400">Запись голосового {formatDuration(recSeconds)}</span>
+                    <span className="font-bold text-sm text-red-400 flex items-center gap-1.5">
+                      Запись голосового <RecTimer secondsRef={recSecondsRef} active={recMode === "voice"} />
+                    </span>
                   </div>
                   <div className="flex items-center gap-2">
-                    <button
-                      type="button"
-                      onClick={() => stopVoiceRecording(false)}
-                      className="px-3 py-1.5 rounded-xl bg-zinc-800 text-zinc-200 text-xs font-semibold"
-                    >
+                    <button type="button" onClick={() => stopVoiceRecording(false)}
+                      className="px-3 py-1.5 rounded-xl bg-zinc-800 text-zinc-200 text-xs font-semibold">
                       Отмена
                     </button>
-                    <button
-                      type="button"
-                      onClick={() => stopVoiceRecording(true)}
-                      className="px-3 py-1.5 rounded-xl bg-vp-blue text-white text-xs font-semibold flex items-center gap-1"
-                    >
+                    <button type="button" onClick={() => stopVoiceRecording(true)}
+                      className="px-3 py-1.5 rounded-xl bg-vp-blue text-white text-xs font-semibold flex items-center gap-1">
                       <Icon name="send" size={14} /> Отправить
                     </button>
                   </div>
@@ -2138,31 +2102,20 @@
               {recMode === "videoCircle" && (
                 <div className="fixed inset-0 z-[80] bg-black/80 flex flex-col items-center justify-center p-4">
                   <div className="relative w-64 h-64 rounded-full overflow-hidden border-4 border-vp-blue shadow-2xl bg-black">
-                    <video
-                      ref={videoPreviewRef}
-                      autoPlay
-                      muted
-                      playsInline
-                      className="w-full h-full object-cover"
-                    />
+                    <video ref={videoPreviewRef} autoPlay muted playsInline
+                      className="w-full h-full object-cover" />
                   </div>
-                  <div className="mt-4 text-white font-bold text-lg">
-                    {formatDuration(recSeconds)} / 01:00
+                  <div className="mt-4 text-white font-bold text-lg flex items-center gap-1.5">
+                    <RecTimer secondsRef={recSecondsRef} active={recMode === "videoCircle"} /> / 01:00
                   </div>
                   <div className="mt-1 text-xs text-zinc-300">Кружок до 60 секунд</div>
                   <div className="flex gap-3 mt-5">
-                    <button
-                      type="button"
-                      onClick={() => stopVideoCircleRecording(false)}
-                      className="px-4 py-2.5 rounded-xl bg-zinc-700 text-white text-sm font-semibold"
-                    >
+                    <button type="button" onClick={() => stopVideoCircleRecording(false)}
+                      className="px-4 py-2.5 rounded-xl bg-zinc-700 text-white text-sm font-semibold">
                       Отмена
                     </button>
-                    <button
-                      type="button"
-                      onClick={() => stopVideoCircleRecording(true)}
-                      className="px-5 py-2.5 rounded-xl bg-vp-blue text-white text-sm font-semibold flex items-center gap-2"
-                    >
+                    <button type="button" onClick={() => stopVideoCircleRecording(true)}
+                      className="px-5 py-2.5 rounded-xl bg-vp-blue text-white text-sm font-semibold flex items-center gap-2">
                       <Icon name="send" size={16} /> Отправить
                     </button>
                   </div>
@@ -2170,71 +2123,56 @@
               )}
 
               {recProcessing && (
-                <div className="mb-2 text-xs text-vp-blue font-semibold text-center">
-                  Обработка медиа...
-                </div>
+                <div className="mb-2 text-xs text-vp-blue font-semibold text-center">Обработка медиа...</div>
               )}
 
-              <form onSubmit={handleSend} className="flex items-center gap-1.5">
+              {/* Поле ввода (по скриншоту) */}
+              <form onSubmit={handleSend} className="flex items-center gap-2">
                 <input ref={fileInputRef} type="file" accept="image/*" className="hidden" onChange={handleFileChange} />
 
-                <button
-                  type="button"
-                  onClick={() => fileInputRef.current?.click()}
-                  className="w-9 h-9 rounded-full hover:bg-zinc-100 dark:hover:bg-vp-darkCard flex items-center justify-center text-zinc-500 dark:text-vp-darkMuted flex-shrink-0 transition"
-                  title="Фото"
-                >
-                  <Icon name="paperclip" size={19} />
-                </button>
+                <div className="flex-1 flex items-center gap-1 min-w-0 px-1.5 h-12 rounded-full bg-zinc-100 dark:bg-vp-darkCard border border-transparent focus-within:border-vp-blue transition">
+                  <button type="button" onClick={() => setShowStickerPanel((v) => !v)}
+                    className={`w-9 h-9 rounded-full flex items-center justify-center flex-shrink-0 transition ${showStickerPanel ? "text-vp-blue" : "text-zinc-500 dark:text-vp-darkMuted"}`}
+                    title="Стикеры и GIF">
+                    <Icon name="stickerSmile" size={22} />
+                  </button>
 
-                <button
-                  type="button"
-                  onClick={() => setShowStickerPanel((v) => !v)}
-                  className={`w-9 h-9 rounded-full hover:bg-zinc-100 dark:hover:bg-vp-darkCard flex items-center justify-center flex-shrink-0 transition ${showStickerPanel ? "text-vp-blue" : "text-zinc-500 dark:text-vp-darkMuted"}`}
-                  title="Стикеры и GIF"
-                >
-                  <Icon name="sticker" size={20} />
-                </button>
+                  <input value={text} onChange={(e) => setText(e.target.value)}
+                    placeholder="Сообщение"
+                    className="flex-1 min-w-0 bg-transparent outline-none text-sm text-zinc-900 dark:text-white placeholder-zinc-400 dark:placeholder-vp-darkMuted" />
 
-                <button
-                  type="button"
-                  onClick={startVoiceRecording}
-                  disabled={!!recMode || recProcessing}
-                  className="w-9 h-9 rounded-full hover:bg-zinc-100 dark:hover:bg-vp-darkCard flex items-center justify-center text-zinc-500 dark:text-vp-darkMuted flex-shrink-0 transition disabled:opacity-40"
-                  title="Голосовое сообщение"
-                >
-                  <Icon name="mic" size={19} />
-                </button>
+                  <button type="button" onClick={startVideoCircle} disabled={!!recMode || recProcessing}
+                    className="w-9 h-9 rounded-full flex items-center justify-center flex-shrink-0 text-zinc-500 dark:text-vp-darkMuted transition disabled:opacity-40"
+                    title="Видеокружок (до 60 сек)">
+                    <Icon name="camera" size={19} />
+                  </button>
 
-                <button
-                  type="button"
-                  onClick={startVideoCircle}
-                  disabled={!!recMode || recProcessing}
-                  className="w-9 h-9 rounded-full hover:bg-zinc-100 dark:hover:bg-vp-darkCard flex items-center justify-center text-zinc-500 dark:text-vp-darkMuted flex-shrink-0 transition disabled:opacity-40"
-                  title="Видеокружок (до 60 сек)"
-                >
-                  <Icon name="camera" size={19} />
-                </button>
+                  <button type="button" onClick={() => fileInputRef.current?.click()}
+                    className="w-9 h-9 rounded-full flex items-center justify-center flex-shrink-0 text-zinc-500 dark:text-vp-darkMuted transition"
+                    title="Фото">
+                    <Icon name="paperclip" size={19} />
+                  </button>
+                </div>
 
-                <input
-                  value={text}
-                  onChange={(e) => setText(e.target.value)}
-                  placeholder="Написать сообщение..."
-                  className="flex-1 min-w-0 px-3.5 py-2.5 rounded-2xl bg-zinc-100 dark:bg-vp-darkCard border border-transparent focus:border-vp-blue outline-none text-sm transition"
-                />
-
-                <button
-                  type="submit"
-                  className="w-10 h-10 rounded-full bg-vp-blue hover:bg-blue-600 text-white flex items-center justify-center shadow-md flex-shrink-0 transition"
-                >
-                  <Icon name={editingMsg ? "check" : "send"} size={18} />
-                </button>
+                {text.trim() || editingMsg ? (
+                  <button type="submit"
+                    className="w-12 h-12 rounded-full bg-vp-blue hover:bg-blue-600 text-white flex items-center justify-center shadow-md flex-shrink-0 transition active:scale-95">
+                    <Icon name={editingMsg ? "check" : "send"} size={19} />
+                  </button>
+                ) : (
+                  <button type="button" onClick={startVoiceRecording} disabled={!!recMode || recProcessing}
+                    className="w-12 h-12 rounded-full bg-vp-blue hover:bg-blue-600 text-white flex items-center justify-center shadow-md flex-shrink-0 transition active:scale-95 disabled:opacity-40"
+                    title="Голосовое сообщение">
+                    <Icon name="mic" size={20} />
+                  </button>
+                )}
               </form>
             </div>
 
             {/* Модалка участников */}
             {showMembersModal && activeChat?.type === "group" && (
-              <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
+              <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4"
+                onClick={(e) => { if (e.target === e.currentTarget) setShowMembersModal(false); }}>
                 <div className="w-full max-w-md bg-white dark:bg-vp-darkSurface rounded-2xl shadow-xl max-h-[85dvh] flex flex-col overflow-hidden anim-modal border border-zinc-200 dark:border-vp-darkBorder">
                   <div className="p-4 border-b border-zinc-100 dark:border-vp-darkBorder flex items-center justify-between">
                     <div className="font-bold">Участники группы</div>
@@ -2250,7 +2188,12 @@
                       return (
                         <div key={uid} className="flex items-center justify-between gap-2 p-2 rounded-xl bg-zinc-50 dark:bg-vp-darkCard">
                           <div className="flex items-center gap-2.5 min-w-0">
-                            <Avatar user={u} name={member.name} size="sm" />
+                            <div className="relative flex-shrink-0">
+                              <Avatar user={u} name={member.name} size="sm" />
+                              {isUserOnline(u) && (
+                                <span className="absolute bottom-0 right-0 w-2.5 h-2.5 bg-emerald-500 border-2 border-zinc-50 dark:border-vp-darkCard rounded-full" />
+                              )}
+                            </div>
                             <div className="min-w-0">
                               <div className="text-sm font-semibold truncate flex items-center gap-1.5">
                                 {u.nick || member.name}
@@ -2261,24 +2204,22 @@
                           </div>
                           {isAdmin && uid !== currentUser.uid && (
                             <div className="flex items-center gap-1.5">
-                              {!memberIsAdmin && (
-                                <button
-                                  onClick={async () => {
-                                    await db.ref(`chats/${activeChatId}/admins`).update({ [uid]: true });
-                                  }}
-                                  className="px-2 py-1 rounded-lg bg-vp-blue/20 text-vp-lightBlue text-xs font-semibold"
-                                >
+                              {!memberIsAdmin ? (
+                                <button onClick={async () => { await db.ref(`chats/${activeChatId}/admins`).update({ [uid]: true }); }}
+                                  className="px-2 py-1 rounded-lg bg-vp-blue/20 text-vp-lightBlue text-xs font-semibold">
                                   В админы
                                 </button>
+                              ) : (
+                                <button onClick={async () => { await db.ref(`chats/${activeChatId}/admins/${uid}`).remove(); }}
+                                  className="px-2 py-1 rounded-lg bg-zinc-200 dark:bg-vp-darkSurface text-zinc-600 dark:text-zinc-300 text-xs font-semibold">
+                                  Снять
+                                </button>
                               )}
-                              <button
-                                onClick={async () => {
-                                  if (!confirm("Удалить участника?")) return;
-                                  await db.ref(`chats/${activeChatId}/members/${uid}`).remove();
-                                  await db.ref(`chats/${activeChatId}/admins/${uid}`).remove();
-                                }}
-                                className="px-2 py-1 rounded-lg bg-red-50 dark:bg-red-950/40 text-red-600 dark:text-red-400 text-xs font-semibold"
-                              >
+                              <button onClick={async () => {
+                                if (!confirm("Удалить участника?")) return;
+                                await db.ref(`chats/${activeChatId}/members/${uid}`).remove();
+                                await db.ref(`chats/${activeChatId}/admins/${uid}`).remove();
+                              }} className="px-2 py-1 rounded-lg bg-red-50 dark:bg-red-950/40 text-red-600 dark:text-red-400 text-xs font-semibold">
                                 Удалить
                               </button>
                             </div>
@@ -2290,31 +2231,24 @@
                     {isAdmin && (
                       <>
                         <div className="pt-3 text-xs font-bold text-zinc-400 uppercase">Добавить участников</div>
-                        {Object.values(usersMap)
-                          .filter((u) => !activeChat.members?.[u.uid])
-                          .map((u) => (
-                            <div key={u.uid} className="flex items-center justify-between p-2 rounded-xl border border-zinc-100 dark:border-vp-darkBorder">
-                              <div className="flex items-center gap-2">
-                                <Avatar user={u} size="sm" />
-                                <div>
-                                  <div className="text-sm font-semibold">{u.nick}</div>
-                                  <div className="text-xs text-zinc-400">@{u.username}</div>
-                                </div>
+                        {Object.values(usersMap).filter((u) => !activeChat.members?.[u.uid]).map((u) => (
+                          <div key={u.uid} className="flex items-center justify-between p-2 rounded-xl border border-zinc-100 dark:border-vp-darkBorder">
+                            <div className="flex items-center gap-2">
+                              <Avatar user={u} size="sm" />
+                              <div>
+                                <div className="text-sm font-semibold">{u.nick}</div>
+                                <div className="text-xs text-zinc-400">@{u.username}</div>
                               </div>
-                              <button
-                                onClick={async () => {
-                                  await db.ref(`chats/${activeChatId}/members/${u.uid}`).set({
-                                    name: u.nick,
-                                    username: u.username,
-                                    joinedAt: Date.now()
-                                  });
-                                }}
-                                className="px-3 py-1.5 rounded-lg bg-vp-blue text-white text-xs font-semibold"
-                              >
-                                Добавить
-                              </button>
                             </div>
-                          ))}
+                            <button onClick={async () => {
+                              await db.ref(`chats/${activeChatId}/members/${u.uid}`).set({
+                                name: u.nick, username: u.username, joinedAt: Date.now()
+                              });
+                            }} className="px-3 py-1.5 rounded-lg bg-vp-blue text-white text-xs font-semibold">
+                              Добавить
+                            </button>
+                          </div>
+                        ))}
                       </>
                     )}
                   </div>
@@ -2322,11 +2256,15 @@
               </div>
             )}
 
+            {/* Клик по фону закрывает меню действий/шапки */}
+            {(msgActionsId || showChatMenu) && (
+              <div className="fixed inset-0 z-[35]"
+                onClick={() => { setMsgActionsId(null); setShowChatMenu(false); }} />
+            )}
+
             {lightbox && (
-              <div
-                onClick={() => setLightbox(null)}
-                className="fixed inset-0 bg-black/90 z-[90] flex items-center justify-center p-4"
-              >
+              <div onClick={() => setLightbox(null)}
+                className="fixed inset-0 bg-black/90 z-[90] flex items-center justify-center p-4">
                 <img src={lightbox} alt="preview" className="max-w-full max-h-full rounded-xl" />
               </div>
             )}
@@ -2341,11 +2279,8 @@
             {/* Тосты */}
             <div className="fixed top-4 right-4 z-[100] flex flex-col gap-2 max-w-xs w-full pointer-events-none">
               {toasts.map((t) => (
-                <div
-                  key={t.id}
-                  onClick={() => { if (t.chatId) openChat(t.chatId); }}
-                  className="pointer-events-auto anim-toast bg-white dark:bg-vp-darkCard border border-zinc-200 dark:border-vp-darkBorder shadow-lg rounded-2xl p-3 flex items-start gap-3 cursor-pointer"
-                >
+                <div key={t.id} onClick={() => { if (t.chatId) openChat(t.chatId); }}
+                  className="pointer-events-auto anim-toast bg-white dark:bg-vp-darkCard border border-zinc-200 dark:border-vp-darkBorder shadow-lg rounded-2xl p-3 flex items-start gap-3 cursor-pointer">
                   <div className="w-9 h-9 rounded-full bg-vp-blue text-white flex items-center justify-center flex-shrink-0">
                     <Icon name="message" size={18} />
                   </div>
@@ -2363,13 +2298,12 @@
                 <div className="anim-tab">
                   <div className="px-4 pt-4 pb-2 flex items-center justify-between">
                     <div className="flex items-center gap-2">
-                      <div className="w-8 h-8 rounded-full bg-gradient-to-br from-vp-blue to-indigo-600 flex items-center justify-center text-white font-black text-sm">
-                        P
-                      </div>
+                      <div className="w-8 h-8 rounded-full bg-gradient-to-br from-vp-blue to-indigo-600 flex items-center justify-center text-white font-black text-sm">P</div>
                       <h1 className="text-2xl font-extrabold tracking-tight">Pulse</h1>
                     </div>
                     <div className="flex items-center gap-1">
-                      <button onClick={() => setShowNewChat(true)} className="w-10 h-10 rounded-full hover:bg-zinc-100 dark:hover:bg-vp-darkCard flex items-center justify-center text-zinc-400 transition">
+                      <button onClick={() => setShowNewChat(true)}
+                        className="w-10 h-10 rounded-full hover:bg-zinc-100 dark:hover:bg-vp-darkCard flex items-center justify-center text-zinc-400 transition">
                         <Icon name="plus" size={22} />
                       </button>
                     </div>
@@ -2380,49 +2314,30 @@
                       <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-vp-darkMuted">
                         <Icon name="search" size={18} />
                       </span>
-                      <input
-                        value={search}
-                        onChange={(e) => setSearch(e.target.value)}
-                        placeholder="Поиск чатов"
-                        className="w-full pl-10 pr-4 py-2.5 rounded-2xl bg-zinc-100 dark:bg-vp-darkCard border border-transparent focus:border-vp-blue outline-none text-sm text-zinc-900 dark:text-white placeholder-zinc-400 dark:placeholder-vp-darkMuted"
-                      />
+                      <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Поиск чатов"
+                        className="w-full pl-10 pr-4 py-2.5 rounded-2xl bg-zinc-100 dark:bg-vp-darkCard border border-transparent focus:border-vp-blue outline-none text-sm text-zinc-900 dark:text-white placeholder-zinc-400 dark:placeholder-vp-darkMuted" />
                     </div>
                   </div>
 
                   <div className="px-4 mb-3 overflow-x-auto no-scrollbar">
                     <div className="inline-flex items-center gap-1.5 bg-zinc-100 dark:bg-vp-darkSurface p-1 rounded-full">
-                      <button
-                        onClick={() => setFolder("all")}
+                      <button onClick={() => setFolder("all")}
                         className={`px-3.5 py-1.5 rounded-full text-sm font-semibold flex items-center gap-1.5 transition ${
-                          folder === "all" ? "bg-vp-blue/25 text-vp-lightBlue" : "text-zinc-500 dark:text-vp-darkMuted"
-                        }`}
-                      >
+                          folder === "all" ? "bg-vp-blue/25 text-vp-lightBlue" : "text-zinc-500 dark:text-vp-darkMuted"}`}>
                         Все
-                        <span className="bg-vp-blue text-white text-[11px] font-bold px-1.5 py-0.5 rounded-full">
-                          {folderCounts.all}
-                        </span>
+                        <span className="bg-vp-blue text-white text-[11px] font-bold px-1.5 py-0.5 rounded-full">{folderCounts.all}</span>
                       </button>
-                      <button
-                        onClick={() => setFolder("dm")}
+                      <button onClick={() => setFolder("dm")}
                         className={`px-3.5 py-1.5 rounded-full text-sm font-semibold flex items-center gap-1.5 transition ${
-                          folder === "dm" ? "bg-vp-blue/25 text-vp-lightBlue" : "text-zinc-500 dark:text-vp-darkMuted"
-                        }`}
-                      >
+                          folder === "dm" ? "bg-vp-blue/25 text-vp-lightBlue" : "text-zinc-500 dark:text-vp-darkMuted"}`}>
                         Личные
-                        <span className="bg-zinc-700/60 text-zinc-300 text-[11px] font-bold px-1.5 py-0.5 rounded-full">
-                          {folderCounts.dm}
-                        </span>
+                        <span className="bg-zinc-700/60 text-zinc-300 text-[11px] font-bold px-1.5 py-0.5 rounded-full">{folderCounts.dm}</span>
                       </button>
-                      <button
-                        onClick={() => setFolder("group")}
+                      <button onClick={() => setFolder("group")}
                         className={`px-3.5 py-1.5 rounded-full text-sm font-semibold flex items-center gap-1.5 transition ${
-                          folder === "group" ? "bg-vp-blue/25 text-vp-lightBlue" : "text-zinc-500 dark:text-vp-darkMuted"
-                        }`}
-                      >
+                          folder === "group" ? "bg-vp-blue/25 text-vp-lightBlue" : "text-zinc-500 dark:text-vp-darkMuted"}`}>
                         Группы
-                        <span className="bg-zinc-700/60 text-zinc-300 text-[11px] font-bold px-1.5 py-0.5 rounded-full">
-                          {folderCounts.group}
-                        </span>
+                        <span className="bg-zinc-700/60 text-zinc-300 text-[11px] font-bold px-1.5 py-0.5 rounded-full">{folderCounts.group}</span>
                       </button>
                     </div>
                   </div>
@@ -2431,10 +2346,8 @@
                     {myChats.length === 0 && (
                       <div className="text-center text-vp-darkMuted text-sm py-16 px-6">
                         Чатов пока нет.
-                        <button
-                          onClick={() => setShowNewChat(true)}
-                          className="block mx-auto mt-3 px-4 py-2 rounded-xl bg-vp-blue text-white font-semibold text-sm"
-                        >
+                        <button onClick={() => setShowNewChat(true)}
+                          className="block mx-auto mt-3 px-4 py-2 rounded-xl bg-vp-blue text-white font-semibold text-sm">
                           Создать первый чат
                         </button>
                       </div>
@@ -2447,20 +2360,25 @@
                         ? `${lastMsg.uid === currentUser.uid ? "" : chat.type === "group" ? (usersMap[lastMsg.uid]?.nick || lastMsg.name || "") + ": " : ""}${getMessagePreviewText(lastMsg)}`
                         : "Нет сообщений";
 
+                      // Корректная двойная галочка для групп/личных
+                      const othersUids = Object.keys(chat.members || {}).filter((id2) => id2 !== currentUser.uid);
+                      const allRead = othersUids.length > 0 && othersUids.every((id2) => lastMsg?.readBy?.[id2]);
+
                       return (
-                        <button
-                          key={id}
-                          onClick={() => openChat(id)}
-                          className="w-full text-left flex items-center gap-3 p-2.5 rounded-2xl hover:bg-zinc-50 dark:hover:bg-vp-darkCard/70 transition-all duration-200 active:scale-[0.99]"
-                        >
+                        <button key={id} onClick={() => openChat(id)}
+                          className="w-full text-left flex items-center gap-3 p-2.5 rounded-2xl hover:bg-zinc-50 dark:hover:bg-vp-darkCard/70 transition-all duration-200 active:scale-[0.99]">
                           <div className="relative flex-shrink-0">
-                            {chat.type === "group" ? (
+                            {chat.type === "saved" ? (
+                              <SavedAvatar size="md" />
+                            ) : chat.type === "group" ? (
                               <Avatar name={title} group size="md" />
                             ) : (
-                              <Avatar user={other} size="md" />
-                            )}
-                            {isUserOnline(other) && (
-                              <span className="absolute bottom-0 right-0 w-3 h-3 bg-emerald-500 border-2 border-white dark:border-vp-darkBg rounded-full" />
+                              <>
+                                <Avatar user={other} size="md" />
+                                {isUserOnline(other) && (
+                                  <span className="absolute bottom-0 right-0 w-3 h-3 bg-emerald-500 border-2 border-white dark:border-vp-darkBg rounded-full" />
+                                )}
+                              </>
                             )}
                           </div>
 
@@ -2470,11 +2388,7 @@
                               <div className="flex items-center gap-1 flex-shrink-0">
                                 {lastMsg?.uid === currentUser.uid && (
                                   <span className="text-vp-blue">
-                                    {lastMsg.readBy && Object.keys(lastMsg.readBy).length > 1 ? (
-                                      <Icon name="checkCheck" size={15} />
-                                    ) : (
-                                      <Icon name="check" size={15} />
-                                    )}
+                                    {allRead ? <Icon name="checkCheck" size={15} /> : <Icon name="check" size={15} />}
                                   </span>
                                 )}
                                 <span className="text-[11px] text-zinc-400 dark:text-vp-darkMuted">
@@ -2512,29 +2426,21 @@
                       <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-vp-darkMuted">
                         <Icon name="search" size={18} />
                       </span>
-                      <input
-                        value={contactSearch}
-                        onChange={(e) => setContactSearch(e.target.value)}
-                        placeholder="Поиск контактов"
-                        className="w-full pl-10 pr-4 py-2.5 rounded-2xl bg-zinc-100 dark:bg-vp-darkCard outline-none text-sm placeholder-zinc-400 dark:placeholder-vp-darkMuted"
-                      />
+                      <input value={contactSearch} onChange={(e) => setContactSearch(e.target.value)} placeholder="Поиск контактов"
+                        className="w-full pl-10 pr-4 py-2.5 rounded-2xl bg-zinc-100 dark:bg-vp-darkCard outline-none text-sm placeholder-zinc-400 dark:placeholder-vp-darkMuted" />
                     </div>
                   </div>
 
                   <div className="mx-4 my-3 bg-zinc-50 dark:bg-vp-darkCard rounded-2xl overflow-hidden divide-y divide-zinc-200/60 dark:divide-vp-darkBorder">
-                    <button
-                      onClick={() => { setShowNewChat(true); setNewChatTab("group"); }}
-                      className="w-full px-4 py-3.5 flex items-center gap-3.5 hover:bg-zinc-100 dark:hover:bg-vp-darkSurface transition text-left"
-                    >
+                    <button onClick={() => { setShowNewChat(true); setNewChatTab("group"); }}
+                      className="w-full px-4 py-3.5 flex items-center gap-3.5 hover:bg-zinc-100 dark:hover:bg-vp-darkSurface transition text-left">
                       <div className="w-9 h-9 rounded-xl bg-vp-blue flex items-center justify-center text-white">
                         <Icon name="users" size={18} />
                       </div>
                       <span className="font-semibold text-sm">Создать группу</span>
                     </button>
-                    <button
-                      onClick={() => { setShowNewChat(true); setNewChatTab("dm"); }}
-                      className="w-full px-4 py-3.5 flex items-center gap-3.5 hover:bg-zinc-100 dark:hover:bg-vp-darkSurface transition text-left"
-                    >
+                    <button onClick={() => { setShowNewChat(true); setNewChatTab("dm"); }}
+                      className="w-full px-4 py-3.5 flex items-center gap-3.5 hover:bg-zinc-100 dark:hover:bg-vp-darkSurface transition text-left">
                       <div className="w-9 h-9 rounded-xl bg-emerald-500 flex items-center justify-center text-white">
                         <Icon name="userPlus" size={18} />
                       </div>
@@ -2547,20 +2453,17 @@
                     <div className="space-y-1">
                       {contactsList.length === 0 && (
                         <div className="text-xs text-vp-darkMuted py-6 text-center">
-                          Других пользователей пока нет
+                          {contactSearch.trim() ? "Ничего не найдено" : "Других пользователей пока нет"}
                         </div>
                       )}
                       {contactsList.map((u) => (
-                        <button
-                          key={u.uid}
-                          onClick={() => openDmWith(u.uid)}
-                          className="w-full text-left flex items-center gap-3 p-2 rounded-xl hover:bg-zinc-100 dark:hover:bg-vp-darkSurface transition"
-                        >
+                        <button key={u.uid} onClick={() => openDmWith(u.uid)}
+                          className="w-full text-left flex items-center gap-3 p-2 rounded-xl hover:bg-zinc-100 dark:hover:bg-vp-darkSurface transition">
                           <Avatar user={u} size="md" />
                           <div className="min-w-0 flex-1">
                             <div className="font-bold text-sm truncate">{u.nick}</div>
                             <div className={`text-xs truncate ${isUserOnline(u) ? "text-vp-lightBlue" : "text-vp-darkMuted"}`}>
-                              {isUserOnline(u) ? "в сети" : `был(а) ${formatTime(u.lastSeen || Date.now())}`}
+                              {isUserOnline(u) ? "в сети" : `был(а) ${u.lastSeen ? formatDateShort(u.lastSeen) : "недавно"}`}
                             </div>
                           </div>
                         </button>
@@ -2592,16 +2495,13 @@
                   </div>
 
                   <div className="mx-4 my-3 bg-zinc-50 dark:bg-vp-darkCard rounded-2xl overflow-hidden">
-                    <button
-                      onClick={() => {
-                        setProfileUsername(currentUser.username || "");
-                        setProfileNick(currentUser.nick || "");
-                        setProfileBio(currentUser.bio || "");
-                        setProfileAvatar(currentUser.avatarUrl || "");
-                        setShowEditProfile(true);
-                      }}
-                      className="w-full p-4 flex items-center gap-3.5 hover:bg-zinc-100 dark:hover:bg-vp-darkSurface transition text-left"
-                    >
+                    <button onClick={() => {
+                      setProfileUsername(currentUser.username || "");
+                      setProfileNick(currentUser.nick || "");
+                      setProfileBio(currentUser.bio || "");
+                      setProfileAvatar(currentUser.avatarUrl || "");
+                      setShowEditProfile(true);
+                    }} className="w-full p-4 flex items-center gap-3.5 hover:bg-zinc-100 dark:hover:bg-vp-darkSurface transition text-left">
                       <div className="w-10 h-10 rounded-xl bg-vp-blue flex items-center justify-center text-white flex-shrink-0">
                         <Icon name="user" size={20} />
                       </div>
@@ -2628,15 +2528,12 @@
                         { id: "dark", label: "Тёмная", icon: "moon" },
                         { id: "system", label: "Система", icon: "monitor" }
                       ].map((t) => (
-                        <button
-                          key={t.id}
-                          onClick={() => setTheme(t.id)}
+                        <button key={t.id} onClick={() => setTheme(t.id)}
                           className={`py-2 px-2 rounded-xl text-xs font-semibold flex flex-col items-center gap-1 border transition ${
                             theme === t.id
                               ? "bg-vp-blue text-white border-vp-blue"
                               : "bg-white dark:bg-vp-darkSurface border-zinc-200 dark:border-vp-darkBorder text-zinc-600 dark:text-zinc-300"
-                          }`}
-                        >
+                          }`}>
                           <Icon name={t.icon} size={16} />
                           {t.label}
                         </button>
@@ -2644,12 +2541,9 @@
                     </div>
                   </div>
 
-                  {/* Рабочие разделы настроек (без «Папки с чатами») */}
                   <div className="mx-4 my-3 bg-zinc-50 dark:bg-vp-darkCard rounded-2xl overflow-hidden divide-y divide-zinc-200/60 dark:divide-vp-darkBorder">
-                    <button
-                      onClick={async () => { await enableNotifications(); setSettingsModal("notifications"); }}
-                      className="w-full p-4 flex items-center gap-3.5 hover:bg-zinc-100 dark:hover:bg-vp-darkSurface text-left transition"
-                    >
+                    <button onClick={async () => { await enableNotifications(); setSettingsModal("notifications"); }}
+                      className="w-full p-4 flex items-center gap-3.5 hover:bg-zinc-100 dark:hover:bg-vp-darkSurface text-left transition">
                       <div className="w-10 h-10 rounded-xl bg-rose-500 flex items-center justify-center text-white flex-shrink-0">
                         <Icon name="bell" size={20} />
                       </div>
@@ -2659,10 +2553,8 @@
                       </div>
                     </button>
 
-                    <button
-                      onClick={() => setSettingsModal("privacy")}
-                      className="w-full p-4 flex items-center gap-3.5 hover:bg-zinc-100 dark:hover:bg-vp-darkSurface text-left transition"
-                    >
+                    <button onClick={() => setSettingsModal("privacy")}
+                      className="w-full p-4 flex items-center gap-3.5 hover:bg-zinc-100 dark:hover:bg-vp-darkSurface text-left transition">
                       <div className="w-10 h-10 rounded-xl bg-emerald-500 flex items-center justify-center text-white flex-shrink-0">
                         <Icon name="shield" size={20} />
                       </div>
@@ -2672,10 +2564,8 @@
                       </div>
                     </button>
 
-                    <button
-                      onClick={openDataModal}
-                      className="w-full p-4 flex items-center gap-3.5 hover:bg-zinc-100 dark:hover:bg-vp-darkSurface text-left transition"
-                    >
+                    <button onClick={openDataModal}
+                      className="w-full p-4 flex items-center gap-3.5 hover:bg-zinc-100 dark:hover:bg-vp-darkSurface text-left transition">
                       <div className="w-10 h-10 rounded-xl bg-indigo-500 flex items-center justify-center text-white flex-shrink-0">
                         <Icon name="database" size={20} />
                       </div>
@@ -2688,10 +2578,8 @@
 
                   <div className="mx-4 my-3 bg-zinc-50 dark:bg-vp-darkCard rounded-2xl p-4">
                     <div className="text-xs font-bold text-vp-blue mb-3">Помощь</div>
-                    <button
-                      onClick={() => setSettingsModal("help")}
-                      className="w-full flex items-center gap-3 text-sm text-left hover:opacity-80 transition"
-                    >
+                    <button onClick={() => setSettingsModal("help")}
+                      className="w-full flex items-center gap-3 text-sm text-left hover:opacity-80 transition">
                       <div className="w-9 h-9 rounded-xl bg-amber-500/80 flex items-center justify-center text-white">
                         <Icon name="help" size={18} />
                       </div>
@@ -2701,15 +2589,11 @@
                   </div>
 
                   <div className="mx-4 my-4">
-                    <button
-                      onClick={() => auth.signOut()}
-                      className="w-full py-3.5 rounded-2xl bg-red-50 dark:bg-red-950/40 text-red-600 dark:text-red-400 font-bold text-sm flex items-center justify-center gap-2 hover:bg-red-100 transition"
-                    >
+                    <button onClick={() => auth.signOut()}
+                      className="w-full py-3.5 rounded-2xl bg-red-50 dark:bg-red-950/40 text-red-600 dark:text-red-400 font-bold text-sm flex items-center justify-center gap-2 hover:bg-red-100 transition">
                       <Icon name="logout" size={18} /> Выйти из аккаунта
                     </button>
-                    <div className="text-center text-[11px] text-vp-darkMuted mt-3">
-                      Pulse Web v2.1
-                    </div>
+                    <div className="text-center text-[11px] text-vp-darkMuted mt-3">Pulse Web v2.2</div>
                   </div>
                 </div>
               )}
@@ -2719,16 +2603,13 @@
                 <div className="anim-tab">
                   <div className="px-4 pt-4 pb-2 flex items-center justify-between">
                     <h1 className="text-2xl font-extrabold tracking-tight">Профиль</h1>
-                    <button
-                      onClick={() => {
-                        setProfileUsername(currentUser.username || "");
-                        setProfileNick(currentUser.nick || "");
-                        setProfileBio(currentUser.bio || "");
-                        setProfileAvatar(currentUser.avatarUrl || "");
-                        setShowEditProfile(true);
-                      }}
-                      className="w-9 h-9 rounded-full hover:bg-zinc-100 dark:hover:bg-vp-darkCard flex items-center justify-center text-vp-darkMuted"
-                    >
+                    <button onClick={() => {
+                      setProfileUsername(currentUser.username || "");
+                      setProfileNick(currentUser.nick || "");
+                      setProfileBio(currentUser.bio || "");
+                      setProfileAvatar(currentUser.avatarUrl || "");
+                      setShowEditProfile(true);
+                    }} className="w-9 h-9 rounded-full hover:bg-zinc-100 dark:hover:bg-vp-darkCard flex items-center justify-center text-vp-darkMuted">
                       <Icon name="edit" size={20} />
                     </button>
                   </div>
@@ -2744,9 +2625,7 @@
                     <div className="mt-3 text-xl font-extrabold text-center">
                       {currentUser.nick} <span className="text-vp-lightBlue">@{currentUser.username}</span>
                     </div>
-                    <div className="text-xs text-vp-darkMuted mt-1">
-                      {onlineCount} в сети
-                    </div>
+                    <div className="text-xs text-vp-darkMuted mt-1">{onlineCount} в сети</div>
 
                     <div className="grid grid-cols-3 gap-2.5 w-full mt-5">
                       <label className="py-3 px-2 rounded-2xl bg-zinc-100 dark:bg-vp-darkCard hover:bg-zinc-200 dark:hover:bg-vp-darkSurface flex flex-col items-center justify-center gap-1.5 cursor-pointer transition">
@@ -2754,23 +2633,18 @@
                         <span className="text-xs font-semibold">Выбрать фото</span>
                         <input type="file" accept="image/*" className="hidden" onChange={handleProfileAvatarFile} />
                       </label>
-                      <button
-                        onClick={() => {
-                          setProfileUsername(currentUser.username || "");
-                          setProfileNick(currentUser.nick || "");
-                          setProfileBio(currentUser.bio || "");
-                          setProfileAvatar(currentUser.avatarUrl || "");
-                          setShowEditProfile(true);
-                        }}
-                        className="py-3 px-2 rounded-2xl bg-zinc-100 dark:bg-vp-darkCard hover:bg-zinc-200 dark:hover:bg-vp-darkSurface flex flex-col items-center justify-center gap-1.5 transition"
-                      >
+                      <button onClick={() => {
+                        setProfileUsername(currentUser.username || "");
+                        setProfileNick(currentUser.nick || "");
+                        setProfileBio(currentUser.bio || "");
+                        setProfileAvatar(currentUser.avatarUrl || "");
+                        setShowEditProfile(true);
+                      }} className="py-3 px-2 rounded-2xl bg-zinc-100 dark:bg-vp-darkCard hover:bg-zinc-200 dark:hover:bg-vp-darkSurface flex flex-col items-center justify-center gap-1.5 transition">
                         <Icon name="edit" size={20} />
                         <span className="text-xs font-semibold">Изменить</span>
                       </button>
-                      <button
-                        onClick={() => setActiveTab("settings")}
-                        className="py-3 px-2 rounded-2xl bg-zinc-100 dark:bg-vp-darkCard hover:bg-zinc-200 dark:hover:bg-vp-darkSurface flex flex-col items-center justify-center gap-1.5 transition"
-                      >
+                      <button onClick={() => setActiveTab("settings")}
+                        className="py-3 px-2 rounded-2xl bg-zinc-100 dark:bg-vp-darkCard hover:bg-zinc-200 dark:hover:bg-vp-darkSurface flex flex-col items-center justify-center gap-1.5 transition">
                         <Icon name="settings" size={20} />
                         <span className="text-xs font-semibold">Настройки</span>
                       </button>
@@ -2790,24 +2664,17 @@
 
                   <div className="mx-4 my-3 p-4 rounded-2xl bg-zinc-50 dark:bg-vp-darkCard">
                     <div className="flex items-center gap-2 mb-3">
-                      <span className="px-3 py-1 rounded-full bg-vp-blue/20 text-vp-lightBlue text-xs font-bold">
-                        Медиа
-                      </span>
+                      <span className="px-3 py-1 rounded-full bg-vp-blue/20 text-vp-lightBlue text-xs font-bold">Медиа</span>
                     </div>
-                    {mediaMessages.length === 0 ? (
+                    {profileMedia.length === 0 ? (
                       <div className="text-center text-vp-darkMuted text-sm py-6">
                         Изображений из чатов пока нет
                       </div>
                     ) : (
                       <div className="grid grid-cols-3 gap-2">
-                        {mediaMessages.map((m) => (
-                          <img
-                            key={m.id}
-                            src={m.image}
-                            alt="media"
-                            onClick={() => setLightbox(m.image)}
-                            className="w-full h-24 object-cover rounded-xl cursor-pointer hover:opacity-90"
-                          />
+                        {profileMedia.map((m) => (
+                          <img key={m.id} src={m.image} alt="media" onClick={() => setLightbox(m.image)}
+                            className="w-full h-24 object-cover rounded-xl cursor-pointer hover:opacity-90" />
                         ))}
                       </div>
                     )}
@@ -2818,12 +2685,9 @@
 
             {/* Нижняя навигация */}
             <nav className="absolute bottom-3 left-4 right-4 z-30 bg-zinc-100/95 dark:bg-vp-darkSurface/95 backdrop-blur-md border border-zinc-200 dark:border-vp-darkBorder rounded-full px-2 py-1.5 flex items-center justify-between shadow-xl">
-              <button
-                onClick={() => setActiveTab("chats")}
+              <button onClick={() => setActiveTab("chats")}
                 className={`flex-1 flex flex-col items-center justify-center py-1.5 rounded-full relative transition-all duration-200 ${
-                  activeTab === "chats" ? "text-vp-blue scale-105" : "text-zinc-500 dark:text-vp-darkMuted"
-                }`}
-              >
+                  activeTab === "chats" ? "text-vp-blue scale-105" : "text-zinc-500 dark:text-vp-darkMuted"}`}>
                 <div className="relative">
                   <Icon name="message" size={22} />
                   {unreadTotal > 0 && (
@@ -2835,32 +2699,23 @@
                 <span className="text-[11px] font-semibold mt-0.5">Чаты</span>
               </button>
 
-              <button
-                onClick={() => setActiveTab("contacts")}
+              <button onClick={() => setActiveTab("contacts")}
                 className={`flex-1 flex flex-col items-center justify-center py-1.5 rounded-full transition-all duration-200 ${
-                  activeTab === "contacts" ? "text-vp-blue scale-105" : "text-zinc-500 dark:text-vp-darkMuted"
-                }`}
-              >
+                  activeTab === "contacts" ? "text-vp-blue scale-105" : "text-zinc-500 dark:text-vp-darkMuted"}`}>
                 <Icon name="user" size={22} />
                 <span className="text-[11px] font-semibold mt-0.5">Контакты</span>
               </button>
 
-              <button
-                onClick={() => setActiveTab("settings")}
+              <button onClick={() => setActiveTab("settings")}
                 className={`flex-1 flex flex-col items-center justify-center py-1.5 rounded-full transition-all duration-200 ${
-                  activeTab === "settings" ? "text-vp-blue scale-105" : "text-zinc-500 dark:text-vp-darkMuted"
-                }`}
-              >
+                  activeTab === "settings" ? "text-vp-blue scale-105" : "text-zinc-500 dark:text-vp-darkMuted"}`}>
                 <Icon name="settings" size={22} />
                 <span className="text-[11px] font-semibold mt-0.5">Настройки</span>
               </button>
 
-              <button
-                onClick={() => setActiveTab("profile")}
+              <button onClick={() => setActiveTab("profile")}
                 className={`flex-1 flex flex-col items-center justify-center py-1 rounded-full transition-all duration-200 ${
-                  activeTab === "profile" ? "text-vp-blue scale-105" : "text-zinc-500 dark:text-vp-darkMuted"
-                }`}
-              >
+                  activeTab === "profile" ? "text-vp-blue scale-105" : "text-zinc-500 dark:text-vp-darkMuted"}`}>
                 <Avatar user={currentUser} size="xs" />
                 <span className="text-[11px] font-semibold mt-0.5">Профиль</span>
               </button>
@@ -2868,54 +2723,35 @@
 
             {/* Модалка: Новое сообщение / Группа */}
             {showNewChat && (
-              <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
+              <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4"
+                onClick={(e) => { if (e.target === e.currentTarget) setShowNewChat(false); }}>
                 <div className="w-full max-w-md bg-white dark:bg-vp-darkSurface rounded-2xl shadow-xl overflow-hidden flex flex-col max-h-[85dvh] anim-modal border border-zinc-200 dark:border-vp-darkBorder">
                   <div className="p-4 border-b border-zinc-100 dark:border-vp-darkBorder flex items-center justify-between">
                     <div className="font-bold text-lg">Новое сообщение</div>
-                    <button onClick={() => setShowNewChat(false)} className="text-zinc-400 p-1">
-                      <Icon name="x" size={20} />
-                    </button>
+                    <button onClick={() => setShowNewChat(false)} className="text-zinc-400 p-1"><Icon name="x" size={20} /></button>
                   </div>
 
                   <div className="p-3 flex gap-1 bg-zinc-50 dark:bg-vp-darkBg">
-                    <button
-                      onClick={() => setNewChatTab("dm")}
-                      className={`flex-1 py-2 rounded-xl text-xs font-semibold ${newChatTab === "dm" ? "bg-white dark:bg-vp-darkCard text-vp-lightBlue shadow-sm" : "text-zinc-500"}`}
-                    >
+                    <button onClick={() => setNewChatTab("dm")}
+                      className={`flex-1 py-2 rounded-xl text-xs font-semibold ${newChatTab === "dm" ? "bg-white dark:bg-vp-darkCard text-vp-lightBlue shadow-sm" : "text-zinc-500"}`}>
                       Личный диалог
                     </button>
-                    <button
-                      onClick={() => setNewChatTab("group")}
-                      className={`flex-1 py-2 rounded-xl text-xs font-semibold ${newChatTab === "group" ? "bg-white dark:bg-vp-darkCard text-vp-lightBlue shadow-sm" : "text-zinc-500"}`}
-                    >
+                    <button onClick={() => setNewChatTab("group")}
+                      className={`flex-1 py-2 rounded-xl text-xs font-semibold ${newChatTab === "group" ? "bg-white dark:bg-vp-darkCard text-vp-lightBlue shadow-sm" : "text-zinc-500"}`}>
                       Создать группу
                     </button>
                   </div>
 
                   <div className="p-4 overflow-y-auto space-y-3">
-                    <input
-                      value={newChatSearch}
-                      onChange={(e) => setNewChatSearch(e.target.value)}
-                      placeholder="Поиск контактов"
-                      className="w-full px-3.5 py-2.5 rounded-xl bg-zinc-100 dark:bg-vp-darkCard border border-transparent focus:border-vp-blue text-sm outline-none"
-                    />
+                    <input value={newChatSearch} onChange={(e) => setNewChatSearch(e.target.value)} placeholder="Поиск контактов"
+                      className="w-full px-3.5 py-2.5 rounded-xl bg-zinc-100 dark:bg-vp-darkCard border border-transparent focus:border-vp-blue text-sm outline-none" />
 
                     {newChatTab === "group" && (
                       <>
-                        <input
-                          value={groupName}
-                          onChange={(e) => setGroupName(e.target.value)}
-                          placeholder="Название группы"
-                          maxLength={40}
-                          className="w-full px-3.5 py-2.5 rounded-xl bg-zinc-100 dark:bg-vp-darkCard text-sm outline-none"
-                        />
-                        <input
-                          value={groupDesc}
-                          onChange={(e) => setGroupDesc(e.target.value)}
-                          placeholder="Описание группы (необязательно)"
-                          maxLength={150}
-                          className="w-full px-3.5 py-2.5 rounded-xl bg-zinc-100 dark:bg-vp-darkCard text-sm outline-none"
-                        />
+                        <input value={groupName} onChange={(e) => setGroupName(e.target.value)} placeholder="Название группы" maxLength={40}
+                          className="w-full px-3.5 py-2.5 rounded-xl bg-zinc-100 dark:bg-vp-darkCard text-sm outline-none" />
+                        <input value={groupDesc} onChange={(e) => setGroupDesc(e.target.value)} placeholder="Описание группы (необязательно)" maxLength={150}
+                          className="w-full px-3.5 py-2.5 rounded-xl bg-zinc-100 dark:bg-vp-darkCard text-sm outline-none" />
                       </>
                     )}
 
@@ -2924,32 +2760,25 @@
                     <div className="space-y-1.5">
                       {allOtherUsers.length === 0 && (
                         <div className="text-xs text-vp-darkMuted text-center py-4">
-                          Других пользователей пока нет
+                          {newChatSearch.trim() ? "Ничего не найдено" : "Других пользователей пока нет"}
                         </div>
                       )}
                       {allOtherUsers.map((u) => {
                         const checked = !!selectedGroupUsers[u.uid];
                         return (
-                          <div
-                            key={u.uid}
-                            onClick={() => {
-                              if (newChatTab === "dm") openDmWith(u.uid);
-                              else setSelectedGroupUsers((s) => ({ ...s, [u.uid]: !s[u.uid] }));
-                            }}
-                            className={`flex items-center gap-3 p-2.5 rounded-xl cursor-pointer border transition ${
-                              checked ? "bg-vp-blue/15 border-vp-blue" : "hover:bg-zinc-50 dark:hover:bg-vp-darkCard border-transparent"
-                            }`}
-                          >
+                          <div key={u.uid} onClick={() => {
+                            if (newChatTab === "dm") openDmWith(u.uid);
+                            else setSelectedGroupUsers((s) => ({ ...s, [u.uid]: !s[u.uid] }));
+                          }} className={`flex items-center gap-3 p-2.5 rounded-xl cursor-pointer border transition ${
+                            checked ? "bg-vp-blue/15 border-vp-blue" : "hover:bg-zinc-50 dark:hover:bg-vp-darkCard border-transparent"}`}>
                             <Avatar user={u} size="sm" />
                             <div className="flex-1 min-w-0">
                               <div className="text-sm font-semibold truncate">{u.nick}</div>
                               <div className="text-xs text-vp-darkMuted truncate">
-                                {isUserOnline(u) ? "в сети" : `был(а) ${formatTime(u.lastSeen || Date.now())}`}
+                                {isUserOnline(u) ? "в сети" : `был(а) ${u.lastSeen ? formatDateShort(u.lastSeen) : "недавно"}`}
                               </div>
                             </div>
-                            {newChatTab === "group" && (
-                              <input type="checkbox" checked={checked} readOnly className="w-4 h-4 accent-vp-blue" />
-                            )}
+                            {newChatTab === "group" && <input type="checkbox" checked={checked} readOnly className="w-4 h-4 accent-vp-blue" />}
                           </div>
                         );
                       })}
@@ -2958,18 +2787,8 @@
 
                   {newChatTab === "group" && (
                     <div className="p-4 border-t border-zinc-100 dark:border-vp-darkBorder flex justify-end gap-2">
-                      <button
-                        onClick={() => setShowNewChat(false)}
-                        className="px-4 py-2 rounded-xl text-sm font-semibold text-zinc-500"
-                      >
-                        Отмена
-                      </button>
-                      <button
-                        onClick={createGroup}
-                        className="px-5 py-2 rounded-xl bg-vp-blue hover:bg-blue-600 text-white text-sm font-semibold"
-                      >
-                        Создать группу
-                      </button>
+                      <button onClick={() => setShowNewChat(false)} className="px-4 py-2 rounded-xl text-sm font-semibold text-zinc-500">Отмена</button>
+                      <button onClick={createGroup} className="px-5 py-2 rounded-xl bg-vp-blue hover:bg-blue-600 text-white text-sm font-semibold">Создать группу</button>
                     </div>
                   )}
                 </div>
@@ -2978,13 +2797,12 @@
 
             {/* Модалка: Редактирование профиля */}
             {showEditProfile && (
-              <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
+              <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4"
+                onClick={(e) => { if (e.target === e.currentTarget) setShowEditProfile(false); }}>
                 <div className="w-full max-w-md bg-white dark:bg-vp-darkSurface rounded-2xl shadow-xl p-5 anim-modal border border-zinc-200 dark:border-vp-darkBorder max-h-[90dvh] overflow-y-auto">
                   <div className="flex items-center justify-between mb-4">
                     <h3 className="font-bold text-lg">Изменить профиль</h3>
-                    <button onClick={() => setShowEditProfile(false)} className="text-zinc-400 p-1">
-                      <Icon name="x" size={20} />
-                    </button>
+                    <button onClick={() => setShowEditProfile(false)} className="text-zinc-400 p-1"><Icon name="x" size={20} /></button>
                   </div>
 
                   <div className="flex flex-col items-center mb-4">
@@ -3000,60 +2818,34 @@
                       <label className="block text-xs font-medium text-vp-darkMuted mb-1">Имя пользователя (@username)</label>
                       <div className="relative">
                         <span className="absolute left-3 top-1/2 -translate-y-1/2 text-zinc-400 text-sm">@</span>
-                        <input
-                          value={profileUsername}
-                          onChange={(e) => setProfileUsername(cleanUsernameFn(e.target.value))}
-                          maxLength={24}
-                          className="w-full pl-7 pr-3 py-2.5 rounded-xl bg-zinc-100 dark:bg-vp-darkCard text-sm outline-none"
-                        />
+                        <input value={profileUsername} onChange={(e) => setProfileUsername(cleanUsernameFn(e.target.value))} maxLength={24}
+                          className="w-full pl-7 pr-3 py-2.5 rounded-xl bg-zinc-100 dark:bg-vp-darkCard text-sm outline-none" />
                       </div>
                     </div>
 
                     <div>
                       <label className="block text-xs font-medium text-vp-darkMuted mb-1">Отображаемое имя</label>
-                      <input
-                        value={profileNick}
-                        onChange={(e) => setProfileNick(e.target.value)}
-                        maxLength={32}
-                        className="w-full px-3 py-2.5 rounded-xl bg-zinc-100 dark:bg-vp-darkCard text-sm outline-none"
-                      />
+                      <input value={profileNick} onChange={(e) => setProfileNick(e.target.value)} maxLength={32}
+                        className="w-full px-3 py-2.5 rounded-xl bg-zinc-100 dark:bg-vp-darkCard text-sm outline-none" />
                     </div>
 
                     <div>
                       <label className="block text-xs font-medium text-vp-darkMuted mb-1">О себе</label>
-                      <textarea
-                        value={profileBio}
-                        onChange={(e) => setProfileBio(e.target.value)}
-                        maxLength={150}
-                        rows={2}
-                        className="w-full px-3 py-2.5 rounded-xl bg-zinc-100 dark:bg-vp-darkCard text-sm outline-none resize-none"
-                        placeholder="О себе"
-                      />
+                      <textarea value={profileBio} onChange={(e) => setProfileBio(e.target.value)} maxLength={150} rows={2}
+                        className="w-full px-3 py-2.5 rounded-xl bg-zinc-100 dark:bg-vp-darkCard text-sm outline-none resize-none" placeholder="О себе" />
                     </div>
 
                     <div>
                       <label className="block text-xs font-medium text-vp-darkMuted mb-1">Ссылка на аватар</label>
-                      <input
-                        value={profileAvatar}
-                        onChange={(e) => setProfileAvatar(e.target.value)}
-                        placeholder="https://..."
-                        className="w-full px-3 py-2.5 rounded-xl bg-zinc-100 dark:bg-vp-darkCard text-sm outline-none"
-                      />
+                      <input value={profileAvatar} onChange={(e) => setProfileAvatar(e.target.value)} placeholder="https://..."
+                        className="w-full px-3 py-2.5 rounded-xl bg-zinc-100 dark:bg-vp-darkCard text-sm outline-none" />
                     </div>
                   </div>
 
                   <div className="flex gap-2 mt-5">
-                    <button
-                      onClick={() => setShowEditProfile(false)}
-                      className="flex-1 py-2.5 rounded-xl bg-zinc-100 dark:bg-vp-darkCard text-sm font-semibold"
-                    >
-                      Отмена
-                    </button>
-                    <button
-                      onClick={saveProfile}
-                      disabled={profileSaving}
-                      className="flex-1 py-2.5 rounded-xl bg-vp-blue text-white text-sm font-semibold disabled:opacity-60"
-                    >
+                    <button onClick={() => setShowEditProfile(false)} className="flex-1 py-2.5 rounded-xl bg-zinc-100 dark:bg-vp-darkCard text-sm font-semibold">Отмена</button>
+                    <button onClick={saveProfile} disabled={profileSaving}
+                      className="flex-1 py-2.5 rounded-xl bg-vp-blue text-white text-sm font-semibold disabled:opacity-60">
                       {profileSaving ? "Сохранение..." : "Сохранить"}
                     </button>
                   </div>
@@ -3061,15 +2853,14 @@
               </div>
             )}
 
-            {/* Модалка настроек: Конфиденциальность */}
+            {/* Конфиденциальность */}
             {settingsModal === "privacy" && (
-              <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
+              <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4"
+                onClick={(e) => { if (e.target === e.currentTarget) setSettingsModal(null); }}>
                 <div className="w-full max-w-md bg-white dark:bg-vp-darkSurface rounded-2xl shadow-xl p-5 anim-modal border border-zinc-200 dark:border-vp-darkBorder">
                   <div className="flex items-center justify-between mb-4">
                     <h3 className="font-bold text-lg">Конфиденциальность</h3>
-                    <button onClick={() => setSettingsModal(null)} className="text-zinc-400 p-1">
-                      <Icon name="x" size={20} />
-                    </button>
+                    <button onClick={() => setSettingsModal(null)} className="text-zinc-400 p-1"><Icon name="x" size={20} /></button>
                   </div>
 
                   <div className="space-y-3">
@@ -3078,12 +2869,8 @@
                         <div className="text-sm font-semibold">Скрывать время захода</div>
                         <div className="text-xs text-vp-darkMuted">Другие увидят «был(а) недавно»</div>
                       </div>
-                      <input
-                        type="checkbox"
-                        checked={privacyHideLastSeen}
-                        onChange={(e) => setPrivacyHideLastSeen(e.target.checked)}
-                        className="w-5 h-5 accent-vp-blue"
-                      />
+                      <input type="checkbox" checked={privacyHideLastSeen} onChange={(e) => setPrivacyHideLastSeen(e.target.checked)}
+                        className="w-5 h-5 accent-vp-blue" />
                     </label>
 
                     <label className="flex items-center justify-between p-3 rounded-xl bg-zinc-50 dark:bg-vp-darkCard cursor-pointer">
@@ -3091,42 +2878,27 @@
                         <div className="text-sm font-semibold">Скрывать статус «онлайн»</div>
                         <div className="text-xs text-vp-darkMuted">Не показывать зелёный индикатор другим</div>
                       </div>
-                      <input
-                        type="checkbox"
-                        checked={privacyHideOnline}
-                        onChange={(e) => setPrivacyHideOnline(e.target.checked)}
-                        className="w-5 h-5 accent-vp-blue"
-                      />
+                      <input type="checkbox" checked={privacyHideOnline} onChange={(e) => setPrivacyHideOnline(e.target.checked)}
+                        className="w-5 h-5 accent-vp-blue" />
                     </label>
                   </div>
 
                   <div className="flex justify-end gap-2 mt-5">
-                    <button
-                      onClick={() => setSettingsModal(null)}
-                      className="px-4 py-2.5 rounded-xl bg-zinc-100 dark:bg-vp-darkCard text-sm font-semibold"
-                    >
-                      Закрыть
-                    </button>
-                    <button
-                      onClick={savePrivacySettings}
-                      className="px-5 py-2.5 rounded-xl bg-vp-blue text-white text-sm font-semibold"
-                    >
-                      Сохранить
-                    </button>
+                    <button onClick={() => setSettingsModal(null)} className="px-4 py-2.5 rounded-xl bg-zinc-100 dark:bg-vp-darkCard text-sm font-semibold">Закрыть</button>
+                    <button onClick={savePrivacySettings} className="px-5 py-2.5 rounded-xl bg-vp-blue text-white text-sm font-semibold">Сохранить</button>
                   </div>
                 </div>
               </div>
             )}
 
-            {/* Модалка настроек: Данные и память */}
+            {/* Данные и память */}
             {settingsModal === "data" && (
-              <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
-                <div className="w-full max-w-md bg-white dark:bg-vp-darkSurface rounded-2xl shadow-xl p-5 anim-modal border border-zinc-200 dark:border-vp-border">
+              <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4"
+                onClick={(e) => { if (e.target === e.currentTarget) setSettingsModal(null); }}>
+                <div className="w-full max-w-md bg-white dark:bg-vp-darkSurface rounded-2xl shadow-xl p-5 anim-modal border border-zinc-200 dark:border-vp-darkBorder">
                   <div className="flex items-center justify-between mb-4">
                     <h3 className="font-bold text-lg">Данные и память</h3>
-                    <button onClick={() => setSettingsModal(null)} className="text-zinc-400 p-1">
-                      <Icon name="x" size={20} />
-                    </button>
+                    <button onClick={() => setSettingsModal(null)} className="text-zinc-400 p-1"><Icon name="x" size={20} /></button>
                   </div>
 
                   <div className="space-y-3 text-sm">
@@ -3139,91 +2911,71 @@
                     <div className="p-3 rounded-xl bg-zinc-50 dark:bg-vp-darkCard">
                       <div className="text-xs text-vp-darkMuted">Локальный кэш браузера</div>
                       <div className="font-semibold mt-0.5">
-                        {storageEstimate?.usage != null
-                          ? `${(storageEstimate.usage / (1024 * 1024)).toFixed(2)} МБ`
-                          : "Недоступно в этом браузере"}
+                        {storageEstimate?.usage != null ? `${(storageEstimate.usage / (1024 * 1024)).toFixed(2)} МБ` : "Недоступно в этом браузере"}
                       </div>
                     </div>
 
-                    <button
-                      onClick={clearLocalCache}
-                      className="w-full py-2.5 rounded-xl bg-red-50 dark:bg-red-950/40 text-red-600 dark:text-red-400 font-semibold text-sm"
-                    >
+                    <button onClick={clearLocalCache}
+                      className="w-full py-2.5 rounded-xl bg-red-50 dark:bg-red-950/40 text-red-600 dark:text-red-400 font-semibold text-sm">
                       Очистить локальный кэш
                     </button>
                   </div>
 
                   <div className="flex justify-end mt-4">
-                    <button
-                      onClick={() => setSettingsModal(null)}
-                      className="px-4 py-2.5 rounded-xl bg-zinc-100 dark:bg-vp-darkCard text-sm font-semibold"
-                    >
-                      Закрыть
-                    </button>
+                    <button onClick={() => setSettingsModal(null)} className="px-4 py-2.5 rounded-xl bg-zinc-100 dark:bg-vp-darkCard text-sm font-semibold">Закрыть</button>
                   </div>
                 </div>
               </div>
             )}
 
-            {/* Модалка настроек: Вопросы о Pulse */}
+            {/* Вопросы о Pulse */}
             {settingsModal === "help" && (
-              <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
+              <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4"
+                onClick={(e) => { if (e.target === e.currentTarget) setSettingsModal(null); }}>
                 <div className="w-full max-w-md max-h-[85dvh] overflow-y-auto bg-white dark:bg-vp-darkSurface rounded-2xl shadow-xl p-5 anim-modal border border-zinc-200 dark:border-vp-darkBorder">
                   <div className="flex items-center justify-between mb-4">
                     <h3 className="font-bold text-lg">Вопросы о Pulse</h3>
-                    <button onClick={() => setSettingsModal(null)} className="text-zinc-400 p-1">
-                      <Icon name="x" size={20} />
-                    </button>
+                    <button onClick={() => setSettingsModal(null)} className="text-zinc-400 p-1"><Icon name="x" size={20} /></button>
                   </div>
 
                   <div className="space-y-3 text-sm">
                     <div className="p-3 rounded-xl bg-zinc-50 dark:bg-vp-darkCard">
                       <div className="font-semibold">Как изменить @username?</div>
-                      <div className="text-xs text-vp-darkMuted mt-1">
-                        Откройте «Настройки → Аккаунт» или «Профиль → Изменить». Если юзернейм занят, появится предупреждение.
-                      </div>
+                      <div className="text-xs text-vp-darkMuted mt-1">Откройте «Настройки → Аккаунт» или «Профиль → Изменить». Если юзернейм занят, появится предупреждение.</div>
                     </div>
                     <div className="p-3 rounded-xl bg-zinc-50 dark:bg-vp-darkCard">
                       <div className="font-semibold">Как отправить голосовое или кружок?</div>
-                      <div className="text-xs text-vp-darkMuted mt-1">
-                        В поле чата нажмите на иконку микрофона для голосового или на иконку камеры для видеокружка (до 60 секунд).
-                      </div>
+                      <div className="text-xs text-vp-darkMuted mt-1">Нажмите на синюю кнопку микрофона для голосового или на иконку камеры в поле ввода для видеокружка (до 60 секунд).</div>
                     </div>
                     <div className="p-3 rounded-xl bg-zinc-50 dark:bg-vp-darkCard">
                       <div className="font-semibold">Как добавить свои стикеры и GIF?</div>
-                      <div className="text-xs text-vp-darkMuted mt-1">
-                        Нажмите на иконку стикеров в чате, затем «+ Добавить». Можно вставить ссылку или загрузить файл с устройства.
-                      </div>
+                      <div className="text-xs text-vp-darkMuted mt-1">Нажмите на иконку улыбки в поле ввода, затем «+ Добавить». Можно вставить ссылку или загрузить файл с устройства.</div>
                     </div>
                     <div className="p-3 rounded-xl bg-zinc-50 dark:bg-vp-darkCard">
                       <div className="font-semibold">Редактирование и удаление</div>
-                      <div className="text-xs text-vp-darkMuted mt-1">
-                        Нажмите на «...» рядом с сообщением: там доступны ответ, реакции, закрепление, редактирование и удаление.
-                      </div>
+                      <div className="text-xs text-vp-darkMuted mt-1">Нажмите на «...» рядом с сообщением: там доступны ответ, реакции, закрепление, редактирование и удаление.</div>
+                    </div>
+                    <div className="p-3 rounded-xl bg-zinc-50 dark:bg-vp-darkCard">
+                      <div className="font-semibold">Что такое «Избранное»?</div>
+                      <div className="text-xs text-vp-darkMuted mt-1">Это личное пространство: всё, что вы туда отправите, видно только вам.</div>
                     </div>
                   </div>
 
                   <div className="flex justify-end mt-4">
-                    <button
-                      onClick={() => setSettingsModal(null)}
-                      className="px-4 py-2.5 rounded-xl bg-vp-blue text-white text-sm font-semibold"
-                    >
-                      Понятно
-                    </button>
+                    <button onClick={() => setSettingsModal(null)} className="px-4 py-2.5 rounded-xl bg-vp-blue text-white text-sm font-semibold">Понятно</button>
                   </div>
                 </div>
               </div>
             )}
 
-            {/* Модалка настроек: Уведомления */}
+            {/* Уведомления */}
             {settingsModal === "notifications" && (
-              <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
+              <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4"
+                onClick={(e) => { if (e.target === e.currentTarget) setSettingsModal(null); }}>
                 <div className="w-full max-w-md bg-white dark:bg-vp-darkSurface rounded-2xl shadow-xl p-5 anim-modal border border-zinc-200 dark:border-vp-darkBorder">
                   <div className="flex items-center justify-between mb-4">
                     <h3 className="font-bold text-lg">Уведомления</h3>
-                    <button onClick={() => setSettingsModal(null)} className="text-zinc-400 p-1">
-                      <Icon name="x" size={20} />
-                    </button>
+                    <button onClick={() => setSettingsModal(null)} className="text-zinc-400 p-1"><Icon name="x" size={20} /></button>
                   </div>
                   <div className="text-sm space-y-2">
                     <div className="p-3 rounded-xl bg-zinc-50 dark:bg-vp-darkCard">
@@ -3232,10 +2984,8 @@
                         {typeof Notification === "undefined"
                           ? "не поддерживается"
                           : Notification.permission === "granted"
-                          ? "разрешены"
-                          : Notification.permission === "denied"
-                          ? "запрещены"
-                          : "не запрошены"}
+                            ? "разрешены"
+                            : Notification.permission === "denied" ? "запрещены" : "не запрошены"}
                       </strong>
                     </div>
                     <div className="text-xs text-vp-darkMuted">
@@ -3243,22 +2993,16 @@
                     </div>
                   </div>
                   <div className="flex justify-end gap-2 mt-4">
-                    <button onClick={() => setSettingsModal(null)} className="px-4 py-2.5 rounded-xl bg-zinc-100 dark:bg-vp-darkCard text-sm font-semibold">
-                      Закрыть
-                    </button>
-                    <button onClick={enableNotifications} className="px-4 py-2.5 rounded-xl bg-vp-blue text-white text-sm font-semibold">
-                      Разрешить
-                    </button>
+                    <button onClick={() => setSettingsModal(null)} className="px-4 py-2.5 rounded-xl bg-zinc-100 dark:bg-vp-darkCard text-sm font-semibold">Закрыть</button>
+                    <button onClick={enableNotifications} className="px-4 py-2.5 rounded-xl bg-vp-blue text-white text-sm font-semibold">Разрешить</button>
                   </div>
                 </div>
               </div>
             )}
 
             {lightbox && (
-              <div
-                onClick={() => setLightbox(null)}
-                className="fixed inset-0 bg-black/90 z-[90] flex items-center justify-center p-4"
-              >
+              <div onClick={() => setLightbox(null)}
+                className="fixed inset-0 bg-black/90 z-[90] flex items-center justify-center p-4">
                 <img src={lightbox} alt="preview" className="max-w-full max-h-full rounded-xl" />
               </div>
             )}
