@@ -50,8 +50,29 @@
       background-color: #0E1621;
       background-image: radial-gradient(#1f2c3a 1px, transparent 1px);
     }
-    @keyframes pop { from { transform: scale(.96); opacity: 0 } to { transform: scale(1); opacity: 1 } }
-    .animate-pop { animation: pop .14s ease-out; }
+    @keyframes pop { from { transform: scale(.95); opacity: 0 } to { transform: scale(1); opacity: 1 } }
+    .animate-pop { animation: pop .16s cubic-bezier(.2,.8,.2,1); }
+
+    @keyframes tabIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+    .anim-tab { animation: tabIn .22s cubic-bezier(.2,.8,.2,1); }
+
+    @keyframes chatIn { from { opacity: 0; transform: translateX(22px); } to { opacity: 1; transform: translateX(0); } }
+    .anim-chat { animation: chatIn .24s cubic-bezier(.2,.8,.2,1); }
+
+    @keyframes modalIn { from { opacity: 0; transform: scale(.94); } to { opacity: 1; transform: scale(1); } }
+    .anim-modal { animation: modalIn .18s ease-out; }
+
+    @keyframes toastIn { from { opacity: 0; transform: translateY(-12px) scale(.96); } to { opacity: 1; transform: translateY(0) scale(1); } }
+    .anim-toast { animation: toastIn .2s ease-out; }
+
+    @keyframes msgIn { from { opacity: 0; transform: translateY(6px) scale(.98); } to { opacity: 1; transform: translateY(0) scale(1); } }
+    .anim-msg { animation: msgIn .18s ease-out; }
+
+    @keyframes pulseDot { 0%,100% { opacity: 1; transform: scale(1); } 50% { opacity: .4; transform: scale(.85); } }
+    .rec-dot { animation: pulseDot 1s infinite; }
+
+    @keyframes spinSlow { to { transform: rotate(360deg); } }
+    .spin-slow { animation: spinSlow 3s linear infinite; }
   </style>
 </head>
 <body class="bg-white dark:bg-vp-darkBg text-zinc-900 dark:text-vp-darkText antialiased selection:bg-vp-blue selection:text-white">
@@ -78,7 +99,6 @@
     const ICONS = {
       send: <><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></>,
       paperclip: <path d="m21.44 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l8.57-8.57A4 4 0 1 1 18 8.84l-8.59 8.57a2 2 0 0 1-2.83-2.83l8.49-8.48"/>,
-      smile: <><circle cx="12" cy="12" r="10"/><path d="M8 14s1.5 2 4 2 4-2 4-2"/><line x1="9" x2="9.01" y1="9" y2="9"/><line x1="15" x2="15.01" y1="9" y2="9"/></>,
       search: <><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></>,
       phone: <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/>,
       video: <><path d="m22 8-6 4 6 4V8Z"/><rect width="14" height="12" x="2" y="6" rx="2" ry="2"/></>,
@@ -105,11 +125,21 @@
       moon: <><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></>,
       monitor: <><rect width="20" height="14" x="2" y="3" rx="2"/><line x1="8" x2="16" y1="21" y2="21"/><line x1="12" x2="12" y1="17" y2="21"/></>,
       upload: <><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" x2="12" y1="3" y2="15"/></>,
-      folder: <path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/>,
       shield: <><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10"/></>,
       database: <><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5V19A9 3 0 0 0 21 19V5"/><path d="M3 12A9 3 0 0 0 21 12"/></>,
       help: <><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" x2="12.01" y1="17" y2="17"/></>,
-      userPlus: <><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><line x1="19" x2="19" y1="8" y2="14"/><line x1="22" x2="16" y1="11" y2="11"/></>
+      userPlus: <><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><line x1="19" x2="19" y1="8" y2="14"/><line x1="22" x2="16" y1="11" y2="11"/></>,
+      mic: <><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" x2="12" y1="19" y2="22"/></>,
+      play: <polygon points="6 3 20 12 6 21 6 3"/>,
+      pause: <><rect width="4" height="16" x="6" y="4"/><rect width="4" height="16" x="14" y="4"/></>,
+      pin: <><line x1="12" x2="12" y1="17" y2="22"/><path d="M5 17h14v-1.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V6h1a2 2 0 0 0 0-4H8a2 2 0 0 0 0 4h1v4.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24Z"/></>,
+      sticker: <><path d="M15.5 3H5a2 2 0 0 0-2 2v14c0 1.1.9 2 2 2h14a2 2 0 0 0 2-2V8.5L15.5 3Z"/><path d="M15 3v6h6"/><path d="M8 15h.01"/><path d="M16 15h.01"/><path d="M10 18a4 4 0 0 0 4 0"/></>,
+      gif: <><rect width="18" height="14" x="3" y="5" rx="2"/><path d="M7 15v-4h2"/><path d="M12 11v4"/><path d="M16 13h2"/><path d="M16 15h2"/></>,
+      volume2: <><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></>,
+      volumeX: <><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="22" x2="16" y1="9" y2="15"/><line x1="16" x2="22" y1="9" y2="15"/></>,
+      square: <rect width="18" height="18" x="3" y="3" rx="2"/>,
+      chevronRight: <path d="m9 18 6-6-6-6"/>,
+      link: <><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></>
     };
 
     function Icon({ name, size = 20, className = "" }) {
@@ -148,7 +178,7 @@
 
     function Avatar({ user, name, size = "md", group = false, className = "" }) {
       const s =
-        size === "xs" ? "w-8 h-8 text-xs" :
+        size === "xs" ? "w-7 h-7 text-xs" :
         size === "sm" ? "w-10 h-10 text-sm" :
         size === "lg" ? "w-20 h-20 text-2xl" :
         size === "xl" ? "w-28 h-28 text-4xl" :
@@ -181,6 +211,13 @@
       return new Date(ts).toLocaleTimeString("ru-RU", { hour: "2-digit", minute: "2-digit" });
     }
 
+    function formatDuration(sec) {
+      const s = Math.max(0, Math.round(sec || 0));
+      const m = Math.floor(s / 60);
+      const r = s % 60;
+      return `${String(m).padStart(2, "0")}:${String(r).padStart(2, "0")}`;
+    }
+
     function formatDateShort(ts) {
       if (!ts) return "";
       const d = new Date(ts);
@@ -206,7 +243,8 @@
 
     function lastSeenText(user) {
       if (!user) return "был(а) недавно";
-      if (user.online) return "в сети";
+      if (user.privacy?.hideLastSeen) return "был(а) недавно";
+      if (user.online && !user.privacy?.hideOnline) return "в сети";
       if (!user.lastSeen) return "был(а) недавно";
       const diffMin = Math.floor((Date.now() - user.lastSeen) / 60000);
       if (diffMin < 1) return "был(а) только что";
@@ -216,7 +254,19 @@
       return `был(а) ${new Date(user.lastSeen).toLocaleDateString("ru-RU")}`;
     }
 
-    const EMOJIS = ["😀","😃","😄","😁","😆","😅","😂","🤣","😊","😍","😘","😎","🤔","🙃","😉","😇","🥳","😭","😡","👍","👎","👏","🙏","🔥","❤️","💙","💯","🎉","✅","❌","👀","🤝","🚀","✨","💬"];
+    function isUserOnline(user) {
+      return !!(user?.online && !user?.privacy?.hideOnline);
+    }
+
+    function getMessagePreviewText(m) {
+      if (!m) return "Нет сообщений";
+      if (m.type === "voice") return "🎤 Голосовое сообщение";
+      if (m.type === "videoCircle") return "⭕ Видеосообщение";
+      if (m.sticker) return "Стикер";
+      if (m.gif) return "GIF";
+      if (m.image) return "📷 Фото";
+      return m.text || "";
+    }
 
     function compressImage(file, maxSize = 900, quality = 0.78) {
       return new Promise((resolve, reject) => {
@@ -239,6 +289,15 @@
           img.onerror = reject;
           img.src = e.target.result;
         };
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
+    }
+
+    function fileToDataUrl(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result);
         reader.onerror = reject;
         reader.readAsDataURL(file);
       });
@@ -269,12 +328,13 @@
             avatarUrl: avatarUrl.trim(),
             online: true,
             lastSeen: Date.now(),
-            createdAt: Date.now()
+            createdAt: Date.now(),
+            privacy: { hideLastSeen: false, hideOnline: false }
           });
           return true;
         } catch (err) {
           lastErr = err;
-          console.warn("Retry registration write #" + attempt, err);
+          await wait(300);
         }
       }
       throw lastErr || new Error("Не удалось сохранить профиль в базу");
@@ -296,7 +356,23 @@
       throw lastErr || new Error("Не удалось загрузить профиль");
     }
 
-    // === Экран входа / регистрации (логика сохранена, изменены только плейсхолдеры) ===
+    const QUICK_REACTIONS = ["❤️", "👍", "🔥", "😂", "😮", "😢", "🙏", "🎉"];
+
+    const DEFAULT_STICKERS = [
+      "data:image/svg+xml;utf8," + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="160" height="160" viewBox="0 0 160 160"><rect width="160" height="160" rx="36" fill="#2563EB"/><text x="80" y="108" font-size="84" text-anchor="middle">😎</text></svg>`),
+      "data:image/svg+xml;utf8," + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="160" height="160" viewBox="0 0 160 160"><rect width="160" height="160" rx="36" fill="#7C3AED"/><text x="80" y="108" font-size="84" text-anchor="middle">🔥</text></svg>`),
+      "data:image/svg+xml;utf8," + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="160" height="160" viewBox="0 0 160 160"><rect width="160" height="160" rx="36" fill="#10B981"/><text x="80" y="108" font-size="84" text-anchor="middle">🥳</text></svg>`),
+      "data:image/svg+xml;utf8," + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="160" height="160" viewBox="0 0 160 160"><rect width="160" height="160" rx="36" fill="#F59E0B"/><text x="80" y="108" font-size="84" text-anchor="middle">🤝</text></svg>`)
+    ];
+
+    const DEFAULT_GIFS = [
+      "https://media.giphy.com/media/ICOgUNjpvO0PC/giphy.gif",
+      "https://media.giphy.com/media/3o7aCSPqXE5C6T8tBC/giphy.gif",
+      "https://media.giphy.com/media/l0MYt5jPR6QX5pnqM/giphy.gif",
+      "https://media.giphy.com/media/26u4cqiYI30juCOGY/giphy.gif"
+    ];
+
+    // === Экран входа / регистрации ===
     function AuthScreen({ initialNotice }) {
       const [mode, setMode] = useState("login");
       const [username, setUsername] = useState("");
@@ -339,13 +415,7 @@
           if (mode === "register") {
             if (!nick.trim()) { setLoading(false); return setError("Введите отображаемое имя"); }
 
-            let unameSnap;
-            try {
-              unameSnap = await db.ref("usernames/" + cleanUsername).once("value");
-            } catch {
-              setLoading(false);
-              return setError("Нет доступа к проверке логина. Проверьте правила Realtime Database.");
-            }
+            const unameSnap = await db.ref("usernames/" + cleanUsername).once("value");
             if (unameSnap.exists()) {
               setLoading(false);
               return setError("Этот @username уже занят. Выберите другой.");
@@ -355,9 +425,7 @@
             window.__pulseRegLock = true;
 
             createdCred = await auth.createUserWithEmailAndPassword(authEmail, password);
-            const uid = createdCred.user.uid;
             await createdCred.user.updateProfile({ displayName: nick.trim() });
-
             await completeRegistrationWrite(createdCred.user, cleanUsername, authEmail, nick, bio, avatarUrl);
 
             window.__pulseRegLock = false;
@@ -365,14 +433,7 @@
               await window.__pulseReloadProfile(createdCred.user);
             }
           } else {
-            let unameSnap;
-            try {
-              unameSnap = await db.ref("usernames/" + cleanUsername).once("value");
-            } catch {
-              setLoading(false);
-              return setError("Нет доступа к базе. Проверьте правила Realtime Database.");
-            }
-
+            const unameSnap = await db.ref("usernames/" + cleanUsername).once("value");
             let authEmail = `${cleanUsername}@pulse.app`;
             if (unameSnap.exists() && unameSnap.val()?.authEmail) {
               authEmail = unameSnap.val().authEmail;
@@ -385,7 +446,7 @@
           window.__pulseRegLock = false;
           const code = err.code || err.message || "";
           if (code.includes("email-already-in-use")) {
-            setError("Этот @username уже занят (аккаунт уже существует). Войдите или выберите другой логин.");
+            setError("Этот @username уже занят. Войдите или выберите другой логин.");
           } else if (code.includes("invalid-credential") || code.includes("wrong-password") || code.includes("user-not-found")) {
             setError("Неверный логин или пароль");
           } else if (code.includes("operation-not-allowed")) {
@@ -450,7 +511,7 @@
                     autoCorrect="off"
                   />
                 </div>
-                <p className="text-[11px] text-zinc-400 dark:text-vp-darkMuted mt-1">Только латиница, цифры и _. Его можно будет поменять в настройках.</p>
+                <p className="text-[11px] text-zinc-400 dark:text-vp-darkMuted mt-1">Только латиница, цифры и _. Его можно поменять в настройках.</p>
               </div>
 
               {mode === "register" && (
@@ -524,7 +585,105 @@
       );
     }
 
-    // === Основное приложение в стиле vpGram / Telegram Mobile ===
+    // === Компонент голосового сообщения ===
+    function VoiceMessagePlayer({ src, duration }) {
+      const audioRef = useRef(null);
+      const [playing, setPlaying] = useState(false);
+      const [current, setCurrent] = useState(0);
+
+      function toggle() {
+        const a = audioRef.current;
+        if (!a) return;
+        if (playing) {
+          a.pause();
+        } else {
+          a.play().catch(() => {});
+        }
+      }
+
+      const total = duration || 1;
+      const pct = Math.min(100, Math.round((current / total) * 100));
+
+      return (
+        <div className="flex items-center gap-2.5 min-w-[190px]">
+          <button
+            type="button"
+            onClick={toggle}
+            className="w-9 h-9 rounded-full bg-black/20 dark:bg-white/15 flex items-center justify-center flex-shrink-0"
+          >
+            <Icon name={playing ? "pause" : "play"} size={16} />
+          </button>
+          <div className="flex-1">
+            <div className="h-1.5 rounded-full bg-black/20 dark:bg-white/20 overflow-hidden">
+              <div className="h-full bg-current transition-all" style={{ width: `${pct}%` }} />
+            </div>
+            <div className="flex justify-between text-[10px] opacity-80 mt-1">
+              <span>{formatDuration(playing || current ? current : duration)}</span>
+              <span>🎤</span>
+            </div>
+          </div>
+          <audio
+            ref={audioRef}
+            src={src}
+            onPlay={() => setPlaying(true)}
+            onPause={() => setPlaying(false)}
+            onEnded={() => { setPlaying(false); setCurrent(0); }}
+            onTimeUpdate={(e) => setCurrent(e.currentTarget.currentTime)}
+            className="hidden"
+          />
+        </div>
+      );
+    }
+
+    // === Компонент видеокружка ===
+    function VideoCirclePlayer({ src, duration }) {
+      const videoRef = useRef(null);
+      const [playing, setPlaying] = useState(false);
+      const [muted, setMuted] = useState(false);
+
+      function togglePlay(e) {
+        e.stopPropagation();
+        const v = videoRef.current;
+        if (!v) return;
+        if (playing) v.pause();
+        else v.play().catch(() => {});
+      }
+
+      return (
+        <div className="relative w-44 h-44 rounded-full overflow-hidden bg-black/40 shadow-md">
+          <video
+            ref={videoRef}
+            src={src}
+            playsInline
+            loop
+            muted={muted}
+            onClick={togglePlay}
+            onPlay={() => setPlaying(true)}
+            onPause={() => setPlaying(false)}
+            className="w-full h-full object-cover cursor-pointer"
+          />
+          <button
+            type="button"
+            onClick={togglePlay}
+            className={`absolute inset-0 m-auto w-12 h-12 rounded-full bg-black/45 text-white flex items-center justify-center transition ${playing ? "opacity-0 hover:opacity-100" : "opacity-100"}`}
+          >
+            <Icon name={playing ? "pause" : "play"} size={22} />
+          </button>
+          <button
+            type="button"
+            onClick={(e) => { e.stopPropagation(); setMuted((m) => !m); }}
+            className="absolute bottom-2.5 right-2.5 w-7 h-7 rounded-full bg-black/55 text-white flex items-center justify-center"
+          >
+            <Icon name={muted ? "volumeX" : "volume2"} size={14} />
+          </button>
+          <span className="absolute bottom-2.5 left-3 text-[10px] text-white bg-black/50 px-1.5 py-0.5 rounded-full">
+            {formatDuration(duration)}
+          </span>
+        </div>
+      );
+    }
+
+    // === Основное приложение ===
     function App() {
       const [theme, setTheme] = useState(() => localStorage.getItem("pulse_theme") || "dark");
       const [authReady, setAuthReady] = useState(false);
@@ -534,9 +693,8 @@
       const [chatsMap, setChatsMap] = useState({});
       const [activeChatId, setActiveChatId] = useState(null);
 
-      // Вкладки нижней навигации: chats | contacts | settings | profile
       const [activeTab, setActiveTab] = useState("chats");
-      const [folder, setFolder] = useState("all"); // all | dm | group
+      const [folder, setFolder] = useState("all");
       const [search, setSearch] = useState("");
       const [contactSearch, setContactSearch] = useState("");
 
@@ -544,12 +702,28 @@
       const [text, setText] = useState("");
       const [replyingTo, setReplyingTo] = useState(null);
       const [editingMsg, setEditingMsg] = useState(null);
-      const [showEmoji, setShowEmoji] = useState(false);
       const [toasts, setToasts] = useState([]);
+
+      // Непрочитанный разделитель и подсветка сообщения
+      const [firstUnreadId, setFirstUnreadId] = useState(null);
+      const [highlightMsgId, setHighlightMsgId] = useState(null);
+
+      // Стикеры и GIF
+      const [showStickerPanel, setShowStickerPanel] = useState(false);
+      const [stickerTab, setStickerTab] = useState("stickers"); // stickers | gifs
+      const [userStickers, setUserStickers] = useState([]);
+      const [userGifs, setUserGifs] = useState([]);
+      const [addingSticker, setAddingSticker] = useState(false);
+      const [newStickerUrl, setNewStickerUrl] = useState("");
+
+      // Запись голосового / кружка
+      const [recMode, setRecMode] = useState(null); // null | "voice" | "videoCircle"
+      const [recSeconds, setRecSeconds] = useState(0);
+      const [recProcessing, setRecProcessing] = useState(false);
 
       // Модалки
       const [showNewChat, setShowNewChat] = useState(false);
-      const [newChatTab, setNewChatTab] = useState("dm"); // dm | group
+      const [newChatTab, setNewChatTab] = useState("dm");
       const [newChatSearch, setNewChatSearch] = useState("");
       const [groupName, setGroupName] = useState("");
       const [groupDesc, setGroupDesc] = useState("");
@@ -562,6 +736,11 @@
       const [profileAvatar, setProfileAvatar] = useState("");
       const [profileSaving, setProfileSaving] = useState(false);
 
+      const [settingsModal, setSettingsModal] = useState(null); // null | privacy | data | help | notifications
+      const [privacyHideLastSeen, setPrivacyHideLastSeen] = useState(false);
+      const [privacyHideOnline, setPrivacyHideOnline] = useState(false);
+      const [storageEstimate, setStorageEstimate] = useState(null);
+
       const [showMembersModal, setShowMembersModal] = useState(false);
       const [showChatMenu, setShowChatMenu] = useState(false);
       const [msgActionsId, setMsgActionsId] = useState(null);
@@ -572,15 +751,28 @@
       const messagesEndRef = useRef(null);
       const fileInputRef = useRef(null);
       const avatarFileRef = useRef(null);
+      const stickerUploadRef = useRef(null);
       const markedReadRef = useRef(new Set());
       const prevChatsRef = useRef({});
+      const initializedChatsRef = useRef(false);
+      const appStartTsRef = useRef(Date.now());
       const activeChatIdRef = useRef(null);
       const currentUserRef = useRef(null);
       const usersMapRef = useRef({});
+      const firstUnreadIdRef = useRef(null);
+
+      // Запись медиа
+      const mediaRecorderRef = useRef(null);
+      const mediaStreamRef = useRef(null);
+      const chunksRef = useRef([]);
+      const recTimerRef = useRef(null);
+      const recSecondsRef = useRef(0);
+      const videoPreviewRef = useRef(null);
 
       activeChatIdRef.current = activeChatId;
       currentUserRef.current = currentUser;
       usersMapRef.current = usersMap;
+      firstUnreadIdRef.current = firstUnreadId;
 
       useEffect(() => {
         localStorage.setItem("pulse_theme", theme);
@@ -595,6 +787,25 @@
           return () => mq.removeEventListener("change", apply);
         }
       }, [theme]);
+
+      // Очистка записи при размонтировании
+      useEffect(() => {
+        return () => {
+          stopAllRecordingCleanup();
+        };
+      }, []);
+
+      function stopAllRecordingCleanup() {
+        if (recTimerRef.current) { clearInterval(recTimerRef.current); recTimerRef.current = null; }
+        if (mediaRecorderRef.current && mediaRecorderRef.current.state !== "inactive") {
+          try { mediaRecorderRef.current.stop(); } catch {}
+        }
+        if (mediaStreamRef.current) {
+          try { mediaStreamRef.current.getTracks().forEach((t) => t.stop()); } catch {}
+          mediaStreamRef.current = null;
+        }
+        mediaRecorderRef.current = null;
+      }
 
       const loadUserProfile = useCallback(async (user) => {
         try {
@@ -615,6 +826,8 @@
           setProfileNick(profile.nick || "");
           setProfileBio(profile.bio || "");
           setProfileAvatar(profile.avatarUrl || "");
+          setPrivacyHideLastSeen(!!profile.privacy?.hideLastSeen);
+          setPrivacyHideOnline(!!profile.privacy?.hideOnline);
         } catch (e) {
           setAuthNotice("Ошибка загрузки профиля: " + (e.message || ""));
           await auth.signOut().catch(() => {});
@@ -651,6 +864,26 @@
         return () => unsub();
       }, [loadUserProfile]);
 
+      // Подписка на стикеры/GIF пользователя
+      useEffect(() => {
+        if (!currentUser) return;
+        const sRef = db.ref(`users/${currentUser.uid}/stickers`);
+        const gRef = db.ref(`users/${currentUser.uid}/gifs`);
+
+        const onS = sRef.on("value", (snap) => {
+          const val = snap.val() || {};
+          setUserStickers(Object.values(val));
+        });
+        const onG = gRef.on("value", (snap) => {
+          const val = snap.val() || {};
+          setUserGifs(Object.values(val));
+        });
+        return () => {
+          sRef.off("value", onS);
+          gRef.off("value", onG);
+        };
+      }, [currentUser]);
+
       useEffect(() => {
         if (!currentUser) return;
 
@@ -662,6 +895,14 @@
         const chatsRef = db.ref("chats");
         const onChats = chatsRef.on("value", (snap) => {
           const val = snap.val() || {};
+
+          if (!initializedChatsRef.current) {
+            initializedChatsRef.current = true;
+            prevChatsRef.current = val;
+            setChatsMap(val);
+            return;
+          }
+
           const prev = prevChatsRef.current;
 
           if (currentUserRef.current) {
@@ -671,10 +912,15 @@
               const msgs = chat.messages || {};
               const prevMsgs = prev?.[cid]?.messages || {};
               Object.entries(msgs).forEach(([mid, m]) => {
-                if (!prevMsgs[mid] && m.uid !== myUid && cid !== activeChatIdRef.current) {
+                if (
+                  !prevMsgs[mid] &&
+                  m.uid !== myUid &&
+                  cid !== activeChatIdRef.current &&
+                  (m.ts || 0) > appStartTsRef.current - 3000
+                ) {
                   const sender = usersMapRef.current[m.uid]?.nick || m.name || "Пользователь";
                   const title = chat.type === "group" ? (chat.name || "Группа") : sender;
-                  const body = m.image ? "📷 Фото" : (m.text || "");
+                  const body = getMessagePreviewText(m);
                   addToast(title, body, cid);
                   if (typeof Notification !== "undefined" && Notification.permission === "granted" && document.hidden) {
                     try { new Notification(title, { body }); } catch {}
@@ -710,16 +956,30 @@
         document.title = (unreadTotal ? `(${unreadTotal}) ` : "") + "Pulse";
       }, [unreadTotal]);
 
+      // Подписка на сообщения активного чата + поиск первого непрочитанного
       useEffect(() => {
         if (!activeChatId) {
           setMessages([]);
           return;
         }
         markedReadRef.current = new Set();
+        setFirstUnreadId(null);
+        firstUnreadIdRef.current = null;
+
         const msgsRef = db.ref(`chats/${activeChatId}/messages`);
         const onMsgs = msgsRef.on("value", (snap) => {
           const val = snap.val() || {};
           const arr = Object.entries(val).map(([id, m]) => ({ id, ...m })).sort((a, b) => (a.ts || 0) - (b.ts || 0));
+
+          if (!firstUnreadIdRef.current && currentUserRef.current) {
+            const myUid = currentUserRef.current.uid;
+            const firstUnread = arr.find((m) => m.uid !== myUid && !m.readBy?.[myUid]);
+            if (firstUnread) {
+              firstUnreadIdRef.current = firstUnread.id;
+              setFirstUnreadId(firstUnread.id);
+            }
+          }
+
           setMessages(arr);
         });
         return () => msgsRef.off("value", onMsgs);
@@ -729,6 +989,7 @@
         messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
       }, [messages.length, activeChatId]);
 
+      // Отметка прочитанности
       useEffect(() => {
         if (!activeChatId || !currentUser || !messages.length) return;
         const updates = {};
@@ -745,10 +1006,13 @@
 
       function addToast(title, body, chatId) {
         const id = Date.now() + Math.random();
-        setToasts((t) => [...t, { id, title, body, chatId }]);
+        setToasts((prev) => {
+          const next = [...prev, { id, title, body, chatId }];
+          return next.slice(-3);
+        });
         setTimeout(() => {
           setToasts((t) => t.filter((x) => x.id !== id));
-        }, 4500);
+        }, 4000);
       }
 
       const getUser = useCallback((uid) => usersMap[uid] || { uid, nick: "Пользователь", username: "" }, [usersMap]);
@@ -781,10 +1045,11 @@
       }, [chatsMap, currentUser]);
 
       const folderCounts = useMemo(() => {
-        const total = allMyChats.length;
-        const dm = allMyChats.filter((c) => c.chat.type === "dm").length;
-        const group = allMyChats.filter((c) => c.chat.type === "group").length;
-        return { all: total, dm, group };
+        return {
+          all: allMyChats.length,
+          dm: allMyChats.filter((c) => c.chat.type === "dm").length,
+          group: allMyChats.filter((c) => c.chat.type === "group").length
+        };
       }, [allMyChats]);
 
       const myChats = useMemo(() => {
@@ -797,8 +1062,7 @@
           .filter(({ chat }) => {
             if (!search.trim()) return true;
             const q = search.toLowerCase();
-            const title = getChatTitle(chat).toLowerCase();
-            return title.includes(q);
+            return getChatTitle(chat).toLowerCase().includes(q);
           });
       }, [allMyChats, folder, search, getChatTitle]);
 
@@ -818,6 +1082,7 @@
         setShowChatMenu(false);
         setShowChatSearch(false);
         setChatSearch("");
+        setShowStickerPanel(false);
       }
 
       async function openDmWith(otherUid) {
@@ -872,6 +1137,17 @@
         openChat(chatId);
       }
 
+      async function updateLastMessage(chatId, msgPayload) {
+        await db.ref("chats/" + chatId).update({
+          lastMessage: {
+            text: getMessagePreviewText(msgPayload),
+            senderUid: currentUser.uid,
+            senderName: currentUser.nick,
+            ts: msgPayload.ts
+          }
+        });
+      }
+
       async function handleSend(e) {
         if (e) e.preventDefault();
         if (!currentUser || !activeChatId) return;
@@ -901,23 +1177,38 @@
             id: replyingTo.id,
             uid: replyingTo.uid,
             name: replyingTo.name || "Пользователь",
-            text: replyingTo.text || (replyingTo.image ? "📷 Фото" : "")
+            text: getMessagePreviewText(replyingTo)
           };
         }
 
         setText("");
         setReplyingTo(null);
-        setShowEmoji(false);
+        setShowStickerPanel(false);
 
         await db.ref(`chats/${activeChatId}/messages`).push(msgPayload);
-        await db.ref("chats/" + activeChatId).update({
-          lastMessage: {
-            text: msgPayload.text || "📷 Фото",
-            senderUid: currentUser.uid,
-            senderName: currentUser.nick,
-            ts: msgPayload.ts
-          }
-        });
+        await updateLastMessage(activeChatId, msgPayload);
+      }
+
+      async function sendMediaPayload(payload) {
+        if (!currentUser || !activeChatId) return;
+        const full = {
+          uid: currentUser.uid,
+          name: currentUser.nick,
+          ts: Date.now(),
+          readBy: { [currentUser.uid]: true },
+          ...payload
+        };
+        if (replyingTo) {
+          full.replyTo = {
+            id: replyingTo.id,
+            uid: replyingTo.uid,
+            name: replyingTo.name || "Пользователь",
+            text: getMessagePreviewText(replyingTo)
+          };
+          setReplyingTo(null);
+        }
+        await db.ref(`chats/${activeChatId}/messages`).push(full);
+        await updateLastMessage(activeChatId, full);
       }
 
       async function handleFileChange(e) {
@@ -927,34 +1218,8 @@
         if (!file.type.startsWith("image/")) return alert("Можно отправлять только изображения");
         try {
           const dataUrl = await compressImage(file, 900, 0.78);
-          const ts = Date.now();
-          const msgPayload = {
-            uid: currentUser.uid,
-            name: currentUser.nick,
-            text: text.trim(),
-            image: dataUrl,
-            ts,
-            readBy: { [currentUser.uid]: true }
-          };
-          if (replyingTo) {
-            msgPayload.replyTo = {
-              id: replyingTo.id,
-              uid: replyingTo.uid,
-              name: replyingTo.name || "Пользователь",
-              text: replyingTo.text || (replyingTo.image ? "📷 Фото" : "")
-            };
-          }
+          await sendMediaPayload({ image: dataUrl, text: text.trim() });
           setText("");
-          setReplyingTo(null);
-          await db.ref(`chats/${activeChatId}/messages`).push(msgPayload);
-          await db.ref("chats/" + activeChatId).update({
-            lastMessage: {
-              text: "📷 Фото",
-              senderUid: currentUser.uid,
-              senderName: currentUser.nick,
-              ts
-            }
-          });
         } catch {
           alert("Не удалось обработать изображение");
         }
@@ -964,8 +1229,217 @@
         if (!activeChatId) return;
         await db.ref(`chats/${activeChatId}/messages/${msgId}`).remove();
         setMsgActionsId(null);
+
+        if (activeChat?.pinnedMessage?.id === msgId) {
+          await db.ref(`chats/${activeChatId}/pinnedMessage`).remove();
+        }
+
+        const snap = await db.ref(`chats/${activeChatId}/messages`).once("value");
+        const all = Object.values(snap.val() || {}).sort((a, b) => (b.ts || 0) - (a.ts || 0));
+        if (all[0]) {
+          await db.ref(`chats/${activeChatId}/lastMessage`).set({
+            text: getMessagePreviewText(all[0]),
+            senderUid: all[0].uid,
+            senderName: all[0].name || "Пользователь",
+            ts: all[0].ts || Date.now()
+          });
+        } else {
+          await db.ref(`chats/${activeChatId}/lastMessage`).remove();
+        }
       }
 
+      async function toggleReaction(msgId, emoji) {
+        if (!activeChatId || !currentUser) return;
+        const path = `chats/${activeChatId}/messages/${msgId}/reactions/${currentUser.uid}`;
+        const snap = await db.ref(path).once("value");
+        if (snap.val() === emoji) {
+          await db.ref(path).remove();
+        } else {
+          await db.ref(path).set(emoji);
+        }
+      }
+
+      async function pinMessage(m) {
+        if (!activeChatId) return;
+        await db.ref(`chats/${activeChatId}/pinnedMessage`).set({
+          id: m.id,
+          uid: m.uid,
+          name: m.name || "Пользователь",
+          text: getMessagePreviewText(m),
+          ts: m.ts || Date.now()
+        });
+        setMsgActionsId(null);
+        addToast("Сообщение закреплено", "Оно отображается сверху чата");
+      }
+
+      async function unpinMessage() {
+        if (!activeChatId) return;
+        await db.ref(`chats/${activeChatId}/pinnedMessage`).remove();
+      }
+
+      // === Запись голосового и видеокружка ===
+      async function startVoiceRecording() {
+        if (recMode || recProcessing) return;
+        try {
+          if (!navigator.mediaDevices || !window.MediaRecorder) {
+            return alert("Ваш браузер не поддерживает запись аудио");
+          }
+          const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+          mediaStreamRef.current = stream;
+          chunksRef.current = [];
+
+          const mime = MediaRecorder.isTypeSupported("audio/webm;codecs=opus")
+            ? "audio/webm;codecs=opus"
+            : (MediaRecorder.isTypeSupported("audio/webm") ? "audio/webm" : "");
+
+          const recorder = mime ? new MediaRecorder(stream, { mimeType: mime }) : new MediaRecorder(stream);
+          mediaRecorderRef.current = recorder;
+
+          recorder.ondataavailable = (ev) => {
+            if (ev.data && ev.data.size > 0) chunksRef.current.push(ev.data);
+          };
+
+          recorder.onstop = async () => {
+            const duration = recSecondsRef.current;
+            const blob = new Blob(chunksRef.current, { type: recorder.mimeType || "audio/webm" });
+            stopAllRecordingCleanup();
+            setRecMode(null);
+            setRecSeconds(0);
+            if (duration < 1) return;
+            if (blob.size > 4 * 1024 * 1024) {
+              return alert("Голосовое слишком большое, попробуйте короче");
+            }
+            try {
+              setRecProcessing(true);
+              const dataUrl = await fileToDataUrl(blob);
+              await sendMediaPayload({ type: "voice", audio: dataUrl, duration });
+            } catch {
+              alert("Не удалось отправить голосовое");
+            } finally {
+              setRecProcessing(false);
+            }
+          };
+
+          recSecondsRef.current = 0;
+          setRecSeconds(0);
+          setRecMode("voice");
+          recorder.start(250);
+
+          recTimerRef.current = setInterval(() => {
+            recSecondsRef.current += 1;
+            setRecSeconds(recSecondsRef.current);
+            if (recSecondsRef.current >= 120) {
+              stopVoiceRecording();
+            }
+          }, 1000);
+        } catch (err) {
+          alert("Не удалось получить доступ к микрофону: " + (err.message || ""));
+        }
+      }
+
+      function stopVoiceRecording(send = true) {
+        const rec = mediaRecorderRef.current;
+        if (!rec) return;
+        if (!send) {
+          rec.ondataavailable = null;
+          rec.onstop = null;
+        }
+        if (rec.state !== "inactive") {
+          try { rec.stop(); } catch {}
+        } else {
+          stopAllRecordingCleanup();
+          setRecMode(null);
+          setRecSeconds(0);
+        }
+      }
+
+      async function startVideoCircle() {
+        if (recMode || recProcessing) return;
+        try {
+          if (!navigator.mediaDevices || !window.MediaRecorder) {
+            return alert("Ваш браузер не поддерживает запись видео");
+          }
+          const stream = await navigator.mediaDevices.getUserMedia({
+            video: { facingMode: "user", width: { ideal: 360 }, height: { ideal: 360 } },
+            audio: true
+          });
+          mediaStreamRef.current = stream;
+          chunksRef.current = [];
+
+          if (videoPreviewRef.current) {
+            videoPreviewRef.current.srcObject = stream;
+            videoPreviewRef.current.play().catch(() => {});
+          }
+
+          const mime = MediaRecorder.isTypeSupported("video/webm;codecs=vp9,opus")
+            ? "video/webm;codecs=vp9,opus"
+            : (MediaRecorder.isTypeSupported("video/webm;codecs=vp8,opus")
+              ? "video/webm;codecs=vp8,opus"
+              : (MediaRecorder.isTypeSupported("video/webm") ? "video/webm" : ""));
+
+          const options = { videoBitsPerSecond: 260000, audioBitsPerSecond: 32000 };
+          const recorder = mime ? new MediaRecorder(stream, { ...options, mimeType: mime }) : new MediaRecorder(stream, options);
+          mediaRecorderRef.current = recorder;
+
+          recorder.ondataavailable = (ev) => {
+            if (ev.data && ev.data.size > 0) chunksRef.current.push(ev.data);
+          };
+
+          recorder.onstop = async () => {
+            const duration = Math.min(60, Math.max(1, recSecondsRef.current));
+            const blob = new Blob(chunksRef.current, { type: recorder.mimeType || "video/webm" });
+            stopAllRecordingCleanup();
+            setRecMode(null);
+            setRecSeconds(0);
+            if (duration < 1) return;
+            if (blob.size > 6 * 1024 * 1024) {
+              return alert("Видеокружок получился слишком большим — запишите короче");
+            }
+            try {
+              setRecProcessing(true);
+              const dataUrl = await fileToDataUrl(blob);
+              await sendMediaPayload({ type: "videoCircle", videoCircle: dataUrl, duration });
+            } catch {
+              alert("Не удалось отправить видеокружок");
+            } finally {
+              setRecProcessing(false);
+            }
+          };
+
+          recSecondsRef.current = 0;
+          setRecSeconds(0);
+          setRecMode("videoCircle");
+          recorder.start(300);
+
+          recTimerRef.current = setInterval(() => {
+            recSecondsRef.current += 1;
+            setRecSeconds(recSecondsRef.current);
+            if (recSecondsRef.current >= 60) {
+              stopVideoCircleRecording();
+            }
+          }, 1000);
+        } catch (err) {
+          alert("Не удалось получить доступ к камере: " + (err.message || ""));
+        }
+      }
+
+      function stopVideoCircleRecording(send = true) {
+        const rec = mediaRecorderRef.current;
+        if (!rec) return;
+        if (!send) {
+          rec.ondataavailable = null;
+          rec.onstop = null;
+        }
+        if (rec.state !== "inactive") {
+          try { rec.stop(); } catch {}
+        } else {
+          stopAllRecordingCleanup();
+          setRecMode(null);
+          setRecSeconds(0);
+        }
+      }
+
+      // === Профиль ===
       async function handleProfileAvatarFile(e) {
         const file = e.target.files?.[0];
         e.target.value = "";
@@ -974,7 +1448,6 @@
         try {
           const data = await compressImage(file, 320, 0.75);
           setProfileAvatar(data);
-          // Быстрое сохранение только аватара при выборе с экрана профиля/настроек
           if (currentUser) {
             await db.ref("users/" + currentUser.uid).update({ avatarUrl: data });
             setCurrentUser((u) => ({ ...u, avatarUrl: data }));
@@ -1003,9 +1476,7 @@
               return alert(`Юзернейм @${newUsername} уже занят! Выберите другой.`);
             }
             const authEmail = currentUser.authEmail || `${oldUsername}@pulse.app`;
-            if (oldUsername) {
-              await db.ref("usernames/" + oldUsername).remove();
-            }
+            if (oldUsername) await db.ref("usernames/" + oldUsername).remove();
             await db.ref("usernames/" + newUsername).set({ uid: currentUser.uid, authEmail });
           }
 
@@ -1026,6 +1497,15 @@
         }
       }
 
+      async function savePrivacySettings() {
+        if (!currentUser) return;
+        const privacy = { hideLastSeen: privacyHideLastSeen, hideOnline: privacyHideOnline };
+        await db.ref("users/" + currentUser.uid).update({ privacy });
+        setCurrentUser((u) => ({ ...u, privacy }));
+        addToast("Конфиденциальность", "Настройки сохранены");
+        setSettingsModal(null);
+      }
+
       async function enableNotifications() {
         if (typeof Notification === "undefined") return alert("Браузер не поддерживает уведомления");
         const res = await Notification.requestPermission();
@@ -1034,6 +1514,76 @@
         } else {
           addToast("Уведомления запрещены", "Разрешите их в настройках браузера");
         }
+      }
+
+      // === Стикеры и GIF ===
+      async function addStickerFromUrl(url) {
+        if (!currentUser || !url.trim()) return;
+        const key = "s" + Date.now();
+        const cleanUrl = url.trim();
+        if (stickerTab === "stickers") {
+          await db.ref(`users/${currentUser.uid}/stickers/${key}`).set(cleanUrl);
+        } else {
+          await db.ref(`users/${currentUser.uid}/gifs/${key}`).set(cleanUrl);
+        }
+        setNewStickerUrl("");
+        setAddingSticker(false);
+        addToast("Добавлено", stickerTab === "stickers" ? "Стикер сохранён" : "GIF сохранён");
+      }
+
+      async function handleStickerFileUpload(e) {
+        const file = e.target.files?.[0];
+        e.target.value = "";
+        if (!file || !currentUser) return;
+        try {
+          let dataUrl;
+          if (file.type === "image/gif") {
+            dataUrl = await fileToDataUrl(file);
+          } else {
+            dataUrl = await compressImage(file, 320, 0.85);
+          }
+          const key = "s" + Date.now();
+          if (stickerTab === "stickers") {
+            await db.ref(`users/${currentUser.uid}/stickers/${key}`).set(dataUrl);
+          } else {
+            await db.ref(`users/${currentUser.uid}/gifs/${key}`).set(dataUrl);
+          }
+          setAddingSticker(false);
+          addToast("Добавлено", stickerTab === "stickers" ? "Стикер загружен" : "GIF загружен");
+        } catch {
+          alert("Не удалось загрузить файл");
+        }
+      }
+
+      async function sendSticker(url) {
+        if (!activeChatId) return;
+        setShowStickerPanel(false);
+        await sendMediaPayload(stickerTab === "stickers" ? { sticker: url } : { gif: url });
+      }
+
+      // Данные/память
+      async function openDataModal() {
+        setSettingsModal("data");
+        try {
+          if (navigator.storage && navigator.storage.estimate) {
+            const est = await navigator.storage.estimate();
+            setStorageEstimate(est);
+          } else {
+            setStorageEstimate(null);
+          }
+        } catch {
+          setStorageEstimate(null);
+        }
+      }
+
+      function clearLocalCache() {
+        try {
+          const themeVal = localStorage.getItem("pulse_theme");
+          localStorage.clear();
+          if (themeVal) localStorage.setItem("pulse_theme", themeVal);
+          addToast("Кэш очищен", "Локальные данные сброшены");
+          setTimeout(() => window.location.reload(), 500);
+        } catch {}
       }
 
       if (!authReady) {
@@ -1053,8 +1603,8 @@
       const allOtherUsers = Object.values(usersMap)
         .filter((u) => u.uid !== currentUser.uid)
         .sort((a, b) => {
-          const scoreA = (a.online ? 1e15 : a.lastSeen || 0);
-          const scoreB = (b.online ? 1e15 : b.lastSeen || 0);
+          const scoreA = (isUserOnline(a) ? 1e15 : a.lastSeen || 0);
+          const scoreB = (isUserOnline(b) ? 1e15 : b.lastSeen || 0);
           return scoreB - scoreA;
         })
         .filter((u) => {
@@ -1066,8 +1616,8 @@
       const contactsList = Object.values(usersMap)
         .filter((u) => u.uid !== currentUser.uid)
         .sort((a, b) => {
-          const scoreA = (a.online ? 1e15 : a.lastSeen || 0);
-          const scoreB = (b.online ? 1e15 : b.lastSeen || 0);
+          const scoreA = (isUserOnline(a) ? 1e15 : a.lastSeen || 0);
+          const scoreB = (isUserOnline(b) ? 1e15 : b.lastSeen || 0);
           return scoreB - scoreA;
         })
         .filter((u) => {
@@ -1076,24 +1626,27 @@
           return (u.nick || "").toLowerCase().includes(q) || (u.username || "").toLowerCase().includes(q);
         });
 
-      const onlineCount = Object.values(usersMap).filter((u) => u.online).length;
+      const onlineCount = Object.values(usersMap).filter((u) => isUserOnline(u)).length;
       const mediaMessages = messages.filter((m) => m.image).slice(-9).reverse();
       const filteredMessages = chatSearch.trim()
         ? messages.filter((m) => (m.text || "").toLowerCase().includes(chatSearch.toLowerCase()))
         : messages;
       const groupMembersCount = activeChat?.type === "group" ? Object.keys(activeChat.members || {}).length : 0;
 
-      // === Если открыт чат ===
+      const stickersToShow = [...userStickers, ...DEFAULT_STICKERS];
+      const gifsToShow = [...userGifs, ...DEFAULT_GIFS];
+
+      // === Экран открытого чата ===
       if (activeChat) {
         return (
-          <div className="h-[100dvh] w-full flex flex-col bg-white dark:bg-vp-darkBg overflow-hidden">
+          <div className="h-[100dvh] w-full flex flex-col bg-white dark:bg-vp-darkBg overflow-hidden anim-chat">
             {/* Тосты */}
             <div className="fixed top-4 right-4 z-[100] flex flex-col gap-2 max-w-xs w-full pointer-events-none">
               {toasts.map((t) => (
                 <div
                   key={t.id}
                   onClick={() => { if (t.chatId) openChat(t.chatId); }}
-                  className="pointer-events-auto bg-white dark:bg-vp-darkCard border border-zinc-200 dark:border-vp-darkBorder shadow-lg rounded-2xl p-3 flex items-start gap-3 cursor-pointer animate-pop"
+                  className="pointer-events-auto anim-toast bg-white dark:bg-vp-darkCard border border-zinc-200 dark:border-vp-darkBorder shadow-lg rounded-2xl p-3 flex items-start gap-3 cursor-pointer"
                 >
                   <div className="w-9 h-9 rounded-full bg-vp-blue text-white flex items-center justify-center flex-shrink-0">
                     <Icon name="message" size={18} />
@@ -1111,7 +1664,7 @@
               <div className="flex items-center gap-2.5 min-w-0">
                 <button
                   onClick={() => setActiveChatId(null)}
-                  className="w-9 h-9 rounded-full hover:bg-zinc-100 dark:hover:bg-vp-darkCard flex items-center justify-center text-zinc-600 dark:text-zinc-300"
+                  className="w-9 h-9 rounded-full hover:bg-zinc-100 dark:hover:bg-vp-darkCard flex items-center justify-center text-zinc-600 dark:text-zinc-300 transition"
                 >
                   <Icon name="back" size={22} />
                 </button>
@@ -1121,13 +1674,13 @@
                   ) : (
                     <Avatar user={activeDmUser} size="sm" />
                   )}
-                  {activeDmUser?.online && (
+                  {isUserOnline(activeDmUser) && (
                     <span className="absolute bottom-0 right-0 w-2.5 h-2.5 bg-emerald-500 border-2 border-white dark:border-vp-darkSurface rounded-full" />
                   )}
                 </div>
                 <div className="min-w-0">
                   <div className="font-bold text-sm sm:text-base truncate">{activeTitle}</div>
-                  <div className={`text-xs truncate ${activeDmUser?.online ? "text-vp-blue" : "text-zinc-400 dark:text-vp-darkMuted"}`}>
+                  <div className={`text-xs truncate ${isUserOnline(activeDmUser) ? "text-vp-blue" : "text-zinc-400 dark:text-vp-darkMuted"}`}>
                     {activeStatus}
                   </div>
                 </div>
@@ -1136,20 +1689,20 @@
               <div className="flex items-center gap-1 flex-shrink-0">
                 <button
                   onClick={() => addToast("Звонок", "Голосовые звонки в разработке")}
-                  className="w-9 h-9 rounded-full hover:bg-zinc-100 dark:hover:bg-vp-darkCard flex items-center justify-center text-zinc-500 dark:text-vp-darkMuted"
+                  className="w-9 h-9 rounded-full hover:bg-zinc-100 dark:hover:bg-vp-darkCard flex items-center justify-center text-zinc-500 dark:text-vp-darkMuted transition"
                 >
                   <Icon name="phone" size={19} />
                 </button>
                 <button
                   onClick={() => setShowChatSearch((v) => !v)}
-                  className="w-9 h-9 rounded-full hover:bg-zinc-100 dark:hover:bg-vp-darkCard flex items-center justify-center text-zinc-500 dark:text-vp-darkMuted"
+                  className="w-9 h-9 rounded-full hover:bg-zinc-100 dark:hover:bg-vp-darkCard flex items-center justify-center text-zinc-500 dark:text-vp-darkMuted transition"
                 >
                   <Icon name="search" size={19} />
                 </button>
                 {activeChat.type === "group" && (
                   <button
                     onClick={() => setShowMembersModal(true)}
-                    className="w-9 h-9 rounded-full hover:bg-zinc-100 dark:hover:bg-vp-darkCard flex items-center justify-center text-zinc-500 dark:text-vp-darkMuted"
+                    className="w-9 h-9 rounded-full hover:bg-zinc-100 dark:hover:bg-vp-darkCard flex items-center justify-center text-zinc-500 dark:text-vp-darkMuted transition"
                   >
                     <Icon name="users" size={19} />
                   </button>
@@ -1157,7 +1710,7 @@
                 <div className="relative">
                   <button
                     onClick={() => setShowChatMenu((v) => !v)}
-                    className="w-9 h-9 rounded-full hover:bg-zinc-100 dark:hover:bg-vp-darkCard flex items-center justify-center text-zinc-500 dark:text-vp-darkMuted"
+                    className="w-9 h-9 rounded-full hover:bg-zinc-100 dark:hover:bg-vp-darkCard flex items-center justify-center text-zinc-500 dark:text-vp-darkMuted transition"
                   >
                     <Icon name="more" size={19} />
                   </button>
@@ -1195,8 +1748,35 @@
               </div>
             </header>
 
+            {/* Закреплённое сообщение */}
+            {activeChat.pinnedMessage && (
+              <div className="px-4 py-2 bg-white/95 dark:bg-vp-darkSurface border-b border-zinc-200 dark:border-vp-darkBorder flex items-center justify-between gap-2 text-xs z-10">
+                <button
+                  onClick={() => {
+                    const id = activeChat.pinnedMessage.id;
+                    setHighlightMsgId(id);
+                    const el = document.getElementById("msg-" + id);
+                    el?.scrollIntoView({ behavior: "smooth", block: "center" });
+                    setTimeout(() => setHighlightMsgId(null), 2500);
+                  }}
+                  className="flex items-center gap-2 min-w-0 text-left flex-1"
+                >
+                  <span className="text-vp-blue flex-shrink-0"><Icon name="pin" size={15} /></span>
+                  <div className="min-w-0">
+                    <div className="text-[11px] font-bold text-vp-blue">Закреплённое сообщение</div>
+                    <div className="truncate text-zinc-600 dark:text-zinc-300">
+                      {activeChat.pinnedMessage.name}: {activeChat.pinnedMessage.text}
+                    </div>
+                  </div>
+                </button>
+                <button onClick={unpinMessage} className="p-1 text-zinc-400 hover:text-zinc-200" title="Открепить">
+                  <Icon name="x" size={16} />
+                </button>
+              </div>
+            )}
+
             {showChatSearch && (
-              <div className="px-4 py-2 border-b border-zinc-100 dark:border-vp-darkBorder bg-zinc-50 dark:bg-vp-darkCard flex items-center gap-2">
+              <div className="px-4 py-2 border-b border-zinc-100 dark:border-vp-darkBorder bg-zinc-50 dark:bg-vp-darkCard flex items-center gap-2 animate-pop">
                 <Icon name="search" size={16} className="text-zinc-400" />
                 <input
                   value={chatSearch}
@@ -1221,11 +1801,21 @@
               {filteredMessages.map((m, idx) => {
                 const prev = filteredMessages[idx - 1];
                 const showDate = !prev || formatDateLabel(prev.ts) !== formatDateLabel(m.ts);
+                const showUnreadDivider = firstUnreadId && m.id === firstUnreadId;
                 const isMe = m.uid === currentUser.uid;
                 const otherMemberUids = Object.keys(activeChat.members || {}).filter((id) => id !== currentUser.uid);
                 const isReadByAll = otherMemberUids.length > 0 && otherMemberUids.every((id) => m.readBy?.[id]);
                 const senderUser = usersMap[m.uid];
                 const senderName = senderUser?.nick || m.name || "Пользователь";
+                const reactionValues = Object.values(m.reactions || {});
+                const reactionCounts = reactionValues.reduce((acc, em) => {
+                  acc[em] = (acc[em] || 0) + 1;
+                  return acc;
+                }, {});
+                const myReaction = m.reactions?.[currentUser.uid];
+                const highlighted = highlightMsgId === m.id;
+
+                const isMediaOnly = !m.text && (m.image || m.type === "voice" || m.type === "videoCircle" || m.sticker || m.gif);
 
                 return (
                   <React.Fragment key={m.id}>
@@ -1237,67 +1827,156 @@
                       </div>
                     )}
 
-                    <div className={`flex ${isMe ? "justify-end" : "justify-start"} group relative`}>
-                      <div className="max-w-[88%] sm:max-w-[70%] relative">
-                        <div
-                          onDoubleClick={() => { setReplyingTo(m); setEditingMsg(null); }}
-                          className={`px-3.5 py-2 rounded-2xl text-sm shadow-sm relative ${
-                            isMe
-                              ? "bg-vp-blue text-white rounded-br-sm"
-                              : "bg-white dark:bg-vp-darkCard text-zinc-900 dark:text-vp-darkText border border-zinc-200/70 dark:border-vp-darkBorder rounded-bl-sm"
-                          }`}
-                        >
-                          {!isMe && activeChat.type === "group" && (
-                            <div className="text-xs font-bold text-vp-blue dark:text-vp-lightBlue mb-1">{senderName}</div>
-                          )}
+                    {showUnreadDivider && (
+                      <div className="flex items-center gap-3 my-3">
+                        <div className="flex-1 h-px bg-vp-blue/40" />
+                        <span className="text-[11px] font-semibold text-vp-lightBlue bg-vp-blue/15 px-3 py-1 rounded-full">
+                          Непрочитанные сообщения
+                        </span>
+                        <div className="flex-1 h-px bg-vp-blue/40" />
+                      </div>
+                    )}
 
-                          {m.replyTo && (
-                            <div className={`mb-1.5 px-2.5 py-1.5 rounded-lg text-xs border-l-2 ${isMe ? "bg-black/15 border-white/70 text-blue-50" : "bg-zinc-100 dark:bg-vp-darkSurface border-vp-blue text-zinc-600 dark:text-zinc-300"}`}>
-                              <div className="font-semibold truncate">{m.replyTo.name}</div>
-                              <div className="truncate opacity-90">{m.replyTo.text}</div>
-                            </div>
-                          )}
-
-                          {m.image && (
+                    <div
+                      id={"msg-" + m.id}
+                      className={`flex ${isMe ? "justify-end" : "justify-start"} group relative anim-msg transition-all duration-300 ${
+                        highlighted ? "ring-2 ring-vp-blue rounded-2xl p-0.5" : ""
+                      }`}
+                    >
+                      <div className="max-w-[88%] sm:max-w-[72%] relative">
+                        {/* Стикер без пузыря */}
+                        {m.sticker ? (
+                          <div className="relative">
                             <img
-                              src={m.image}
-                              alt="attachment"
-                              onClick={() => setLightbox(m.image)}
-                              className="rounded-lg max-h-64 w-auto mb-1.5 cursor-pointer border border-black/10"
+                              src={m.sticker}
+                              alt="sticker"
+                              className="w-36 h-36 object-contain drop-shadow-md cursor-pointer"
+                              onClick={() => setLightbox(m.sticker)}
                             />
-                          )}
+                            <div className="flex items-center justify-end gap-1 text-[10px] text-zinc-400 dark:text-vp-darkMuted pr-1">
+                              <span>{formatTime(m.ts)}</span>
+                              {isMe && (
+                                <span className="text-vp-blue">
+                                  {isReadByAll ? <Icon name="checkCheck" size={13} /> : <Icon name="check" size={13} />}
+                                </span>
+                              )}
+                            </div>
+                          </div>
+                        ) : (
+                          <div
+                            onDoubleClick={() => { setReplyingTo(m); setEditingMsg(null); }}
+                            className={`relative shadow-sm ${
+                              isMediaOnly ? "p-1.5" : "px-3.5 py-2"
+                            } rounded-2xl text-sm ${
+                              isMe
+                                ? "bg-vp-blue text-white rounded-br-sm"
+                                : "bg-white dark:bg-vp-darkCard text-zinc-900 dark:text-vp-darkText border border-zinc-200/70 dark:border-vp-darkBorder rounded-bl-sm"
+                            }`}
+                          >
+                            {!isMe && activeChat.type === "group" && !m.sticker && (
+                              <div className="text-xs font-bold text-vp-blue dark:text-vp-lightBlue mb-1 px-1">{senderName}</div>
+                            )}
 
-                          {m.text && (
-                            <div className="whitespace-pre-wrap break-words leading-relaxed">{m.text}</div>
-                          )}
+                            {m.replyTo && (
+                              <div className={`mb-1.5 px-2.5 py-1.5 rounded-lg text-xs border-l-2 ${isMe ? "bg-black/15 border-white/70 text-blue-50" : "bg-zinc-100 dark:bg-vp-darkSurface border-vp-blue text-zinc-600 dark:text-zinc-300"}`}>
+                                <div className="font-semibold truncate">{m.replyTo.name}</div>
+                                <div className="truncate opacity-90">{m.replyTo.text}</div>
+                              </div>
+                            )}
 
-                          <div className={`flex items-center justify-end gap-1 mt-1 text-[10px] ${isMe ? "text-blue-100" : "text-zinc-400"}`}>
-                            {m.edited && <span className="mr-0.5">изменено</span>}
-                            <span>{formatTime(m.ts)}</span>
-                            {isMe && (
-                              <span className="ml-0.5">
-                                {isReadByAll ? <Icon name="checkCheck" size={14} /> : <Icon name="check" size={14} />}
-                              </span>
+                            {m.image && (
+                              <img
+                                src={m.image}
+                                alt="attachment"
+                                onClick={() => setLightbox(m.image)}
+                                className="rounded-xl max-h-64 w-auto cursor-pointer border border-black/10"
+                              />
+                            )}
+
+                            {m.gif && (
+                              <img
+                                src={m.gif}
+                                alt="gif"
+                                onClick={() => setLightbox(m.gif)}
+                                className="rounded-xl max-h-56 w-auto cursor-pointer"
+                              />
+                            )}
+
+                            {m.type === "voice" && m.audio && (
+                              <VoiceMessagePlayer src={m.audio} duration={m.duration} />
+                            )}
+
+                            {m.type === "videoCircle" && m.videoCircle && (
+                              <VideoCirclePlayer src={m.videoCircle} duration={m.duration} />
+                            )}
+
+                            {m.text && (
+                              <div className={`whitespace-pre-wrap break-words leading-relaxed ${m.image || m.gif || m.type === "voice" || m.type === "videoCircle" ? "mt-1.5 px-1.5" : ""}`}>
+                                {m.text}
+                              </div>
+                            )}
+
+                            <div className={`flex items-center justify-end gap-1 mt-1 text-[10px] px-1 ${isMe ? "text-blue-100" : "text-zinc-400"}`}>
+                              {m.edited && <span className="mr-0.5">изменено</span>}
+                              <span>{formatTime(m.ts)}</span>
+                              {isMe && (
+                                <span className="ml-0.5">
+                                  {isReadByAll ? <Icon name="checkCheck" size={14} /> : <Icon name="check" size={14} />}
+                                </span>
+                              )}
+                            </div>
+
+                            {/* Реакции */}
+                            {Object.keys(reactionCounts).length > 0 && (
+                              <div className={`flex flex-wrap gap-1 mt-1 ${isMe ? "justify-end" : "justify-start"}`}>
+                                {Object.entries(reactionCounts).map(([em, count]) => (
+                                  <button
+                                    key={em}
+                                    onClick={() => toggleReaction(m.id, em)}
+                                    className={`px-1.5 py-0.5 rounded-full text-xs flex items-center gap-1 transition ${
+                                      myReaction === em
+                                        ? "bg-vp-blue/30 border border-vp-blue text-white"
+                                        : "bg-black/20 dark:bg-white/10 text-zinc-100"
+                                    }`}
+                                  >
+                                    <span>{em}</span>
+                                    <span className="text-[10px]">{count}</span>
+                                  </button>
+                                ))}
+                              </div>
                             )}
                           </div>
-                        </div>
+                        )}
 
+                        {/* Меню действий с сообщением */}
                         <button
                           onClick={() => setMsgActionsId(msgActionsId === m.id ? null : m.id)}
-                          className={`absolute -top-2 ${isMe ? "-left-7" : "-right-7"} w-7 h-7 rounded-full bg-white dark:bg-vp-darkSurface border border-zinc-200 dark:border-vp-darkBorder text-zinc-500 flex items-center justify-center shadow-sm opacity-80`}
+                          className={`absolute -top-2 ${isMe ? "-left-7" : "-right-7"} w-7 h-7 rounded-full bg-white dark:bg-vp-darkSurface border border-zinc-200 dark:border-vp-darkBorder text-zinc-500 flex items-center justify-center shadow-sm opacity-80 hover:opacity-100 transition`}
                         >
                           <Icon name="more" size={14} />
                         </button>
 
                         {msgActionsId === m.id && (
-                          <div className={`absolute z-40 top-7 ${isMe ? "right-0" : "left-0"} bg-white dark:bg-vp-darkCard border border-zinc-200 dark:border-vp-darkBorder rounded-xl shadow-lg p-1 w-44 animate-pop`}>
+                          <div className={`absolute z-40 top-7 ${isMe ? "right-0" : "left-0"} bg-white dark:bg-vp-darkCard border border-zinc-200 dark:border-vp-darkBorder rounded-xl shadow-xl p-1.5 w-52 animate-pop`}>
+                            {/* Быстрые реакции */}
+                            <div className="flex items-center justify-between gap-1 px-1.5 pb-1.5 mb-1 border-b border-zinc-100 dark:border-vp-darkBorder">
+                              {QUICK_REACTIONS.slice(0, 6).map((em) => (
+                                <button
+                                  key={em}
+                                  onClick={() => { toggleReaction(m.id, em); setMsgActionsId(null); }}
+                                  className={`text-lg hover:scale-125 transition ${myReaction === em ? "scale-125" : ""}`}
+                                >
+                                  {em}
+                                </button>
+                              ))}
+                            </div>
                             <button
                               onClick={() => { setReplyingTo(m); setEditingMsg(null); setMsgActionsId(null); }}
                               className="w-full text-left px-2.5 py-2 text-xs rounded-lg hover:bg-zinc-50 dark:hover:bg-vp-darkSurface flex items-center gap-2"
                             >
                               <Icon name="reply" size={14} /> Ответить
                             </button>
-                            {isMe && m.text && !m.image && (
+                            {isMe && m.text && !m.image && !m.sticker && !m.gif && m.type !== "voice" && m.type !== "videoCircle" && (
                               <button
                                 onClick={() => { setEditingMsg(m); setText(m.text); setReplyingTo(null); setMsgActionsId(null); }}
                                 className="w-full text-left px-2.5 py-2 text-xs rounded-lg hover:bg-zinc-50 dark:hover:bg-vp-darkSurface flex items-center gap-2"
@@ -1305,9 +1984,18 @@
                                 <Icon name="edit" size={14} /> Редактировать
                               </button>
                             )}
-                            {m.text && (
+                            <button
+                              onClick={() => pinMessage(m)}
+                              className="w-full text-left px-2.5 py-2 text-xs rounded-lg hover:bg-zinc-50 dark:hover:bg-vp-darkSurface flex items-center gap-2"
+                            >
+                              <Icon name="pin" size={14} /> {activeChat.pinnedMessage?.id === m.id ? "Закреплено" : "Закрепить"}
+                            </button>
+                            {(m.text || m.type === "voice") && (
                               <button
-                                onClick={() => { navigator.clipboard?.writeText(m.text); setMsgActionsId(null); }}
+                                onClick={() => {
+                                  if (m.text) navigator.clipboard?.writeText(m.text);
+                                  setMsgActionsId(null);
+                                }}
                                 className="w-full text-left px-2.5 py-2 text-xs rounded-lg hover:bg-zinc-50 dark:hover:bg-vp-darkSurface flex items-center gap-2"
                               >
                                 <Icon name="copy" size={14} /> Копировать
@@ -1332,15 +2020,15 @@
             </div>
 
             {/* Подвал чата */}
-            <div className="border-t border-zinc-200 dark:border-vp-darkBorder bg-white dark:bg-vp-darkSurface px-3 sm:px-4 py-2.5 flex-shrink-0">
+            <div className="border-t border-zinc-200 dark:border-vp-darkBorder bg-white dark:bg-vp-darkSurface px-3 sm:px-4 py-2.5 flex-shrink-0 relative">
               {(replyingTo || editingMsg) && (
-                <div className="mb-2 px-3 py-2 rounded-xl bg-zinc-50 dark:bg-vp-darkCard border-l-4 border-vp-blue flex items-center justify-between gap-2 text-xs">
+                <div className="mb-2 px-3 py-2 rounded-xl bg-zinc-50 dark:bg-vp-darkCard border-l-4 border-vp-blue flex items-center justify-between gap-2 text-xs animate-pop">
                   <div className="min-w-0">
                     <div className="font-semibold text-vp-blue">
                       {editingMsg ? "Редактирование сообщения" : `Ответ: ${replyingTo.name || "Пользователь"}`}
                     </div>
                     <div className="text-zinc-500 dark:text-vp-darkMuted truncate">
-                      {(editingMsg || replyingTo)?.image ? "📷 Фото" : (editingMsg || replyingTo)?.text}
+                      {getMessagePreviewText(editingMsg || replyingTo)}
                     </div>
                   </div>
                   <button
@@ -1352,59 +2040,202 @@
                 </div>
               )}
 
-              {showEmoji && (
-                <div className="mb-2 p-2.5 bg-zinc-50 dark:bg-vp-darkCard border border-zinc-200 dark:border-vp-darkBorder rounded-xl grid grid-cols-8 gap-1.5 animate-pop">
-                  {EMOJIS.map((em) => (
+              {/* Панель стикеров и GIF */}
+              {showStickerPanel && (
+                <div className="mb-2 p-3 bg-zinc-50 dark:bg-vp-darkCard border border-zinc-200 dark:border-vp-darkBorder rounded-2xl animate-pop">
+                  <div className="flex items-center justify-between gap-2 mb-2.5">
+                    <div className="flex gap-1 bg-zinc-200/70 dark:bg-vp-darkSurface p-1 rounded-xl">
+                      <button
+                        type="button"
+                        onClick={() => { setStickerTab("stickers"); setAddingSticker(false); }}
+                        className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition ${stickerTab === "stickers" ? "bg-vp-blue text-white" : "text-zinc-500 dark:text-vp-darkMuted"}`}
+                      >
+                        Стикеры
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => { setStickerTab("gifs"); setAddingSticker(false); }}
+                        className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition ${stickerTab === "gifs" ? "bg-vp-blue text-white" : "text-zinc-500 dark:text-vp-darkMuted"}`}
+                      >
+                        GIF
+                      </button>
+                    </div>
                     <button
-                      key={em}
                       type="button"
-                      onClick={() => setText((t) => t + em)}
-                      className="text-xl hover:scale-125 transition p-1"
+                      onClick={() => setAddingSticker((v) => !v)}
+                      className="px-2.5 py-1.5 rounded-xl bg-vp-blue/15 text-vp-lightBlue text-xs font-bold flex items-center gap-1"
                     >
-                      {em}
+                      <Icon name="plus" size={14} /> Добавить
                     </button>
-                  ))}
+                  </div>
+
+                  {addingSticker && (
+                    <div className="mb-3 p-2.5 rounded-xl bg-white dark:bg-vp-darkSurface border border-zinc-200 dark:border-vp-darkBorder space-y-2 animate-pop">
+                      <input
+                        value={newStickerUrl}
+                        onChange={(e) => setNewStickerUrl(e.target.value)}
+                        placeholder={stickerTab === "stickers" ? "Ссылка на стикер (PNG/WebP/GIF)" : "Ссылка на GIF"}
+                        className="w-full px-3 py-2 rounded-lg bg-zinc-100 dark:bg-vp-darkCard text-xs outline-none"
+                      />
+                      <div className="flex gap-2">
+                        <button
+                          type="button"
+                          onClick={() => addStickerFromUrl(newStickerUrl)}
+                          className="flex-1 py-2 rounded-lg bg-vp-blue text-white text-xs font-semibold"
+                        >
+                          Сохранить по ссылке
+                        </button>
+                        <label className="flex-1 py-2 rounded-lg bg-zinc-200 dark:bg-vp-darkCard text-xs font-semibold text-center cursor-pointer flex items-center justify-center gap-1">
+                          <Icon name="upload" size={14} /> С устройства
+                          <input ref={stickerUploadRef} type="file" accept="image/*,.gif" className="hidden" onChange={handleStickerFileUpload} />
+                        </label>
+                      </div>
+                    </div>
+                  )}
+
+                  <div className="grid grid-cols-4 gap-2 max-h-44 overflow-y-auto no-scrollbar">
+                    {(stickerTab === "stickers" ? stickersToShow : gifsToShow).map((url, i) => (
+                      <button
+                        key={i}
+                        type="button"
+                        onClick={() => sendSticker(url)}
+                        className="aspect-square rounded-xl overflow-hidden bg-white/5 hover:scale-105 transition flex items-center justify-center p-1"
+                      >
+                        <img src={url} alt="sticker" className="max-w-full max-h-full object-contain" />
+                      </button>
+                    ))}
+                  </div>
                 </div>
               )}
 
-              <form onSubmit={handleSend} className="flex items-center gap-2">
+              {/* UI записи голосового */}
+              {recMode === "voice" && (
+                <div className="mb-2 px-3 py-2.5 rounded-2xl bg-red-500/15 border border-red-500/30 flex items-center justify-between gap-3 animate-pop">
+                  <div className="flex items-center gap-2.5">
+                    <span className="w-3 h-3 rounded-full bg-red-500 rec-dot" />
+                    <span className="font-bold text-sm text-red-400">Запись голосового {formatDuration(recSeconds)}</span>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => stopVoiceRecording(false)}
+                      className="px-3 py-1.5 rounded-xl bg-zinc-800 text-zinc-200 text-xs font-semibold"
+                    >
+                      Отмена
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => stopVoiceRecording(true)}
+                      className="px-3 py-1.5 rounded-xl bg-vp-blue text-white text-xs font-semibold flex items-center gap-1"
+                    >
+                      <Icon name="send" size={14} /> Отправить
+                    </button>
+                  </div>
+                </div>
+              )}
+
+              {/* UI записи видеокружка */}
+              {recMode === "videoCircle" && (
+                <div className="fixed inset-0 z-[80] bg-black/80 flex flex-col items-center justify-center p-4">
+                  <div className="relative w-64 h-64 rounded-full overflow-hidden border-4 border-vp-blue shadow-2xl bg-black">
+                    <video
+                      ref={videoPreviewRef}
+                      autoPlay
+                      muted
+                      playsInline
+                      className="w-full h-full object-cover"
+                    />
+                  </div>
+                  <div className="mt-4 text-white font-bold text-lg">
+                    {formatDuration(recSeconds)} / 01:00
+                  </div>
+                  <div className="mt-1 text-xs text-zinc-300">Кружок до 60 секунд</div>
+                  <div className="flex gap-3 mt-5">
+                    <button
+                      type="button"
+                      onClick={() => stopVideoCircleRecording(false)}
+                      className="px-4 py-2.5 rounded-xl bg-zinc-700 text-white text-sm font-semibold"
+                    >
+                      Отмена
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => stopVideoCircleRecording(true)}
+                      className="px-5 py-2.5 rounded-xl bg-vp-blue text-white text-sm font-semibold flex items-center gap-2"
+                    >
+                      <Icon name="send" size={16} /> Отправить
+                    </button>
+                  </div>
+                </div>
+              )}
+
+              {recProcessing && (
+                <div className="mb-2 text-xs text-vp-blue font-semibold text-center">
+                  Обработка медиа...
+                </div>
+              )}
+
+              <form onSubmit={handleSend} className="flex items-center gap-1.5">
                 <input ref={fileInputRef} type="file" accept="image/*" className="hidden" onChange={handleFileChange} />
+
                 <button
                   type="button"
                   onClick={() => fileInputRef.current?.click()}
-                  className="w-10 h-10 rounded-full hover:bg-zinc-100 dark:hover:bg-vp-darkCard flex items-center justify-center text-zinc-500 dark:text-vp-darkMuted flex-shrink-0"
+                  className="w-9 h-9 rounded-full hover:bg-zinc-100 dark:hover:bg-vp-darkCard flex items-center justify-center text-zinc-500 dark:text-vp-darkMuted flex-shrink-0 transition"
+                  title="Фото"
                 >
-                  <Icon name="paperclip" size={20} />
+                  <Icon name="paperclip" size={19} />
                 </button>
 
                 <button
                   type="button"
-                  onClick={() => setShowEmoji((v) => !v)}
-                  className={`w-10 h-10 rounded-full hover:bg-zinc-100 dark:hover:bg-vp-darkCard flex items-center justify-center flex-shrink-0 ${showEmoji ? "text-vp-blue" : "text-zinc-500 dark:text-vp-darkMuted"}`}
+                  onClick={() => setShowStickerPanel((v) => !v)}
+                  className={`w-9 h-9 rounded-full hover:bg-zinc-100 dark:hover:bg-vp-darkCard flex items-center justify-center flex-shrink-0 transition ${showStickerPanel ? "text-vp-blue" : "text-zinc-500 dark:text-vp-darkMuted"}`}
+                  title="Стикеры и GIF"
                 >
-                  <Icon name="smile" size={20} />
+                  <Icon name="sticker" size={20} />
+                </button>
+
+                <button
+                  type="button"
+                  onClick={startVoiceRecording}
+                  disabled={!!recMode || recProcessing}
+                  className="w-9 h-9 rounded-full hover:bg-zinc-100 dark:hover:bg-vp-darkCard flex items-center justify-center text-zinc-500 dark:text-vp-darkMuted flex-shrink-0 transition disabled:opacity-40"
+                  title="Голосовое сообщение"
+                >
+                  <Icon name="mic" size={19} />
+                </button>
+
+                <button
+                  type="button"
+                  onClick={startVideoCircle}
+                  disabled={!!recMode || recProcessing}
+                  className="w-9 h-9 rounded-full hover:bg-zinc-100 dark:hover:bg-vp-darkCard flex items-center justify-center text-zinc-500 dark:text-vp-darkMuted flex-shrink-0 transition disabled:opacity-40"
+                  title="Видеокружок (до 60 сек)"
+                >
+                  <Icon name="camera" size={19} />
                 </button>
 
                 <input
                   value={text}
                   onChange={(e) => setText(e.target.value)}
                   placeholder="Написать сообщение..."
-                  className="flex-1 min-w-0 px-4 py-2.5 rounded-2xl bg-zinc-100 dark:bg-vp-darkCard border border-transparent focus:border-vp-blue outline-none text-sm transition"
+                  className="flex-1 min-w-0 px-3.5 py-2.5 rounded-2xl bg-zinc-100 dark:bg-vp-darkCard border border-transparent focus:border-vp-blue outline-none text-sm transition"
                 />
 
                 <button
                   type="submit"
-                  className="w-11 h-11 rounded-full bg-vp-blue hover:bg-blue-600 text-white flex items-center justify-center shadow-md flex-shrink-0 transition"
+                  className="w-10 h-10 rounded-full bg-vp-blue hover:bg-blue-600 text-white flex items-center justify-center shadow-md flex-shrink-0 transition"
                 >
-                  <Icon name={editingMsg ? "check" : "send"} size={19} />
+                  <Icon name={editingMsg ? "check" : "send"} size={18} />
                 </button>
               </form>
             </div>
 
-            {/* Модалка участников группы */}
+            {/* Модалка участников */}
             {showMembersModal && activeChat?.type === "group" && (
               <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
-                <div className="w-full max-w-md bg-white dark:bg-vp-darkSurface rounded-2xl shadow-xl max-h-[85dvh] flex flex-col overflow-hidden animate-pop border border-zinc-200 dark:border-vp-darkBorder">
+                <div className="w-full max-w-md bg-white dark:bg-vp-darkSurface rounded-2xl shadow-xl max-h-[85dvh] flex flex-col overflow-hidden anim-modal border border-zinc-200 dark:border-vp-darkBorder">
                   <div className="p-4 border-b border-zinc-100 dark:border-vp-darkBorder flex items-center justify-between">
                     <div className="font-bold">Участники группы</div>
                     <button onClick={() => setShowMembersModal(false)} className="text-zinc-400 p-1">
@@ -1503,10 +2334,9 @@
         );
       }
 
-      // === Основные вкладки (Чаты / Контакты / Настройки / Профиль) ===
+      // === Основные вкладки ===
       return (
-        <div className="h-[100dvh] w-full flex justify-center bg-zinc-100 dark:bg-black/40 overflow-hidden">
-          {/* Мобильный/десктопный контейнер как приложение */}
+        <div className="h-[100dvh] w-full flex justify-center bg-zinc-100 dark:bg-black/50 overflow-hidden">
           <div className="w-full max-w-[520px] h-full flex flex-col bg-white dark:bg-vp-darkBg relative overflow-hidden shadow-2xl">
             {/* Тосты */}
             <div className="fixed top-4 right-4 z-[100] flex flex-col gap-2 max-w-xs w-full pointer-events-none">
@@ -1514,7 +2344,7 @@
                 <div
                   key={t.id}
                   onClick={() => { if (t.chatId) openChat(t.chatId); }}
-                  className="pointer-events-auto bg-white dark:bg-vp-darkCard border border-zinc-200 dark:border-vp-darkBorder shadow-lg rounded-2xl p-3 flex items-start gap-3 cursor-pointer animate-pop"
+                  className="pointer-events-auto anim-toast bg-white dark:bg-vp-darkCard border border-zinc-200 dark:border-vp-darkBorder shadow-lg rounded-2xl p-3 flex items-start gap-3 cursor-pointer"
                 >
                   <div className="w-9 h-9 rounded-full bg-vp-blue text-white flex items-center justify-center flex-shrink-0">
                     <Icon name="message" size={18} />
@@ -1527,13 +2357,10 @@
               ))}
             </div>
 
-            {/* Контент вкладки */}
             <div className="flex-1 overflow-y-auto pb-24 no-scrollbar">
-
-              {/* === ВКЛАДКА 1: ЧАТЫ === */}
+              {/* ВКЛАДКА ЧАТЫ */}
               {activeTab === "chats" && (
-                <div className="animate-pop">
-                  {/* Шапка */}
+                <div className="anim-tab">
                   <div className="px-4 pt-4 pb-2 flex items-center justify-between">
                     <div className="flex items-center gap-2">
                       <div className="w-8 h-8 rounded-full bg-gradient-to-br from-vp-blue to-indigo-600 flex items-center justify-center text-white font-black text-sm">
@@ -1542,16 +2369,12 @@
                       <h1 className="text-2xl font-extrabold tracking-tight">Pulse</h1>
                     </div>
                     <div className="flex items-center gap-1">
-                      <button className="w-10 h-10 rounded-full hover:bg-zinc-100 dark:hover:bg-vp-darkCard flex items-center justify-center text-zinc-300">
-                        <Icon name="search" size={22} />
-                      </button>
-                      <button onClick={() => setShowNewChat(true)} className="w-10 h-10 rounded-full hover:bg-zinc-100 dark:hover:bg-vp-darkCard flex items-center justify-center text-zinc-300">
-                        <Icon name="more" size={22} />
+                      <button onClick={() => setShowNewChat(true)} className="w-10 h-10 rounded-full hover:bg-zinc-100 dark:hover:bg-vp-darkCard flex items-center justify-center text-zinc-400 transition">
+                        <Icon name="plus" size={22} />
                       </button>
                     </div>
                   </div>
 
-                  {/* Поиск */}
                   <div className="px-4 mb-3">
                     <div className="relative">
                       <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-vp-darkMuted">
@@ -1566,15 +2389,12 @@
                     </div>
                   </div>
 
-                  {/* Папки-чипсы */}
                   <div className="px-4 mb-3 overflow-x-auto no-scrollbar">
                     <div className="inline-flex items-center gap-1.5 bg-zinc-100 dark:bg-vp-darkSurface p-1 rounded-full">
                       <button
                         onClick={() => setFolder("all")}
                         className={`px-3.5 py-1.5 rounded-full text-sm font-semibold flex items-center gap-1.5 transition ${
-                          folder === "all"
-                            ? "bg-vp-blue/25 text-vp-lightBlue"
-                            : "text-zinc-500 dark:text-vp-darkMuted"
+                          folder === "all" ? "bg-vp-blue/25 text-vp-lightBlue" : "text-zinc-500 dark:text-vp-darkMuted"
                         }`}
                       >
                         Все
@@ -1585,9 +2405,7 @@
                       <button
                         onClick={() => setFolder("dm")}
                         className={`px-3.5 py-1.5 rounded-full text-sm font-semibold flex items-center gap-1.5 transition ${
-                          folder === "dm"
-                            ? "bg-vp-blue/25 text-vp-lightBlue"
-                            : "text-zinc-500 dark:text-vp-darkMuted"
+                          folder === "dm" ? "bg-vp-blue/25 text-vp-lightBlue" : "text-zinc-500 dark:text-vp-darkMuted"
                         }`}
                       >
                         Личные
@@ -1598,9 +2416,7 @@
                       <button
                         onClick={() => setFolder("group")}
                         className={`px-3.5 py-1.5 rounded-full text-sm font-semibold flex items-center gap-1.5 transition ${
-                          folder === "group"
-                            ? "bg-vp-blue/25 text-vp-lightBlue"
-                            : "text-zinc-500 dark:text-vp-darkMuted"
+                          folder === "group" ? "bg-vp-blue/25 text-vp-lightBlue" : "text-zinc-500 dark:text-vp-darkMuted"
                         }`}
                       >
                         Группы
@@ -1611,7 +2427,6 @@
                     </div>
                   </div>
 
-                  {/* Список чатов */}
                   <div className="px-2 space-y-1">
                     {myChats.length === 0 && (
                       <div className="text-center text-vp-darkMuted text-sm py-16 px-6">
@@ -1629,14 +2444,14 @@
                       const title = getChatTitle(chat);
                       const other = getChatOtherUser(chat);
                       const preview = lastMsg
-                        ? `${lastMsg.uid === currentUser.uid ? "" : chat.type === "group" ? (usersMap[lastMsg.uid]?.nick || lastMsg.name || "") + ": " : ""}${lastMsg.image ? "📷 Фото" : (lastMsg.text || "")}`
+                        ? `${lastMsg.uid === currentUser.uid ? "" : chat.type === "group" ? (usersMap[lastMsg.uid]?.nick || lastMsg.name || "") + ": " : ""}${getMessagePreviewText(lastMsg)}`
                         : "Нет сообщений";
 
                       return (
                         <button
                           key={id}
                           onClick={() => openChat(id)}
-                          className="w-full text-left flex items-center gap-3 p-2.5 rounded-2xl hover:bg-zinc-50 dark:hover:bg-vp-darkCard/60 transition"
+                          className="w-full text-left flex items-center gap-3 p-2.5 rounded-2xl hover:bg-zinc-50 dark:hover:bg-vp-darkCard/70 transition-all duration-200 active:scale-[0.99]"
                         >
                           <div className="relative flex-shrink-0">
                             {chat.type === "group" ? (
@@ -1644,7 +2459,7 @@
                             ) : (
                               <Avatar user={other} size="md" />
                             )}
-                            {other?.online && (
+                            {isUserOnline(other) && (
                               <span className="absolute bottom-0 right-0 w-3 h-3 bg-emerald-500 border-2 border-white dark:border-vp-darkBg rounded-full" />
                             )}
                           </div>
@@ -1684,9 +2499,9 @@
                 </div>
               )}
 
-              {/* === ВКЛАДКА 2: КОНТАКТЫ === */}
+              {/* ВКЛАДКА КОНТАКТЫ */}
               {activeTab === "contacts" && (
-                <div className="animate-pop">
+                <div className="anim-tab">
                   <div className="px-4 pt-4 pb-2 flex items-center justify-between">
                     <h1 className="text-2xl font-extrabold tracking-tight">Контакты</h1>
                     <span className="text-xs text-vp-darkMuted">По времени захода</span>
@@ -1706,7 +2521,6 @@
                     </div>
                   </div>
 
-                  {/* Быстрые действия */}
                   <div className="mx-4 my-3 bg-zinc-50 dark:bg-vp-darkCard rounded-2xl overflow-hidden divide-y divide-zinc-200/60 dark:divide-vp-darkBorder">
                     <button
                       onClick={() => { setShowNewChat(true); setNewChatTab("group"); }}
@@ -1728,7 +2542,6 @@
                     </button>
                   </div>
 
-                  {/* Список контактов */}
                   <div className="mx-4 bg-zinc-50 dark:bg-vp-darkCard rounded-2xl p-3">
                     <div className="text-xs font-bold text-vp-blue mb-2 px-1">По времени захода</div>
                     <div className="space-y-1">
@@ -1746,8 +2559,8 @@
                           <Avatar user={u} size="md" />
                           <div className="min-w-0 flex-1">
                             <div className="font-bold text-sm truncate">{u.nick}</div>
-                            <div className={`text-xs truncate ${u.online ? "text-vp-lightBlue" : "text-vp-darkMuted"}`}>
-                              {u.online ? "в сети" : `был(а) ${formatTime(u.lastSeen || Date.now())}`}
+                            <div className={`text-xs truncate ${isUserOnline(u) ? "text-vp-lightBlue" : "text-vp-darkMuted"}`}>
+                              {isUserOnline(u) ? "в сети" : `был(а) ${formatTime(u.lastSeen || Date.now())}`}
                             </div>
                           </div>
                         </button>
@@ -1757,14 +2570,13 @@
                 </div>
               )}
 
-              {/* === ВКЛАДКА 3: НАСТРОЙКИ === */}
+              {/* ВКЛАДКА НАСТРОЙКИ */}
               {activeTab === "settings" && (
-                <div className="animate-pop">
+                <div className="anim-tab">
                   <div className="px-4 pt-4 pb-2">
                     <h1 className="text-2xl font-extrabold tracking-tight">Настройки</h1>
                   </div>
 
-                  {/* Карточка профиля */}
                   <div className="mx-4 my-3 p-5 rounded-3xl bg-zinc-50 dark:bg-vp-darkCard flex flex-col items-center text-center">
                     <div className="relative">
                       <Avatar user={currentUser} size="xl" />
@@ -1779,7 +2591,6 @@
                     <div className="text-xs text-vp-darkMuted mt-1">в сети</div>
                   </div>
 
-                  {/* Карточка Аккаунт */}
                   <div className="mx-4 my-3 bg-zinc-50 dark:bg-vp-darkCard rounded-2xl overflow-hidden">
                     <button
                       onClick={() => {
@@ -1801,7 +2612,6 @@
                     </button>
                   </div>
 
-                  {/* Настройки чатов / темы */}
                   <div className="mx-4 my-3 bg-zinc-50 dark:bg-vp-darkCard rounded-2xl p-4">
                     <div className="flex items-center gap-3.5 mb-3">
                       <div className="w-10 h-10 rounded-xl bg-amber-500 flex items-center justify-center text-white flex-shrink-0">
@@ -1834,19 +2644,25 @@
                     </div>
                   </div>
 
-                  {/* Остальные разделы настроек как в vpGram */}
+                  {/* Рабочие разделы настроек (без «Папки с чатами») */}
                   <div className="mx-4 my-3 bg-zinc-50 dark:bg-vp-darkCard rounded-2xl overflow-hidden divide-y divide-zinc-200/60 dark:divide-vp-darkBorder">
-                    <button onClick={enableNotifications} className="w-full p-4 flex items-center gap-3.5 hover:bg-zinc-100 dark:hover:bg-vp-darkSurface text-left">
+                    <button
+                      onClick={async () => { await enableNotifications(); setSettingsModal("notifications"); }}
+                      className="w-full p-4 flex items-center gap-3.5 hover:bg-zinc-100 dark:hover:bg-vp-darkSurface text-left transition"
+                    >
                       <div className="w-10 h-10 rounded-xl bg-rose-500 flex items-center justify-center text-white flex-shrink-0">
                         <Icon name="bell" size={20} />
                       </div>
                       <div>
                         <div className="font-bold text-sm">Уведомления</div>
-                        <div className="text-xs text-vp-darkMuted">Звуки, счётчик сообщений</div>
+                        <div className="text-xs text-vp-darkMuted">Звуки, счётчик сообщений, браузерные уведомления</div>
                       </div>
                     </button>
 
-                    <div className="p-4 flex items-center gap-3.5">
+                    <button
+                      onClick={() => setSettingsModal("privacy")}
+                      className="w-full p-4 flex items-center gap-3.5 hover:bg-zinc-100 dark:hover:bg-vp-darkSurface text-left transition"
+                    >
                       <div className="w-10 h-10 rounded-xl bg-emerald-500 flex items-center justify-center text-white flex-shrink-0">
                         <Icon name="shield" size={20} />
                       </div>
@@ -1854,43 +2670,36 @@
                         <div className="font-bold text-sm">Конфиденциальность</div>
                         <div className="text-xs text-vp-darkMuted">Время захода, статус онлайн</div>
                       </div>
-                    </div>
+                    </button>
 
-                    <div className="p-4 flex items-center gap-3.5">
+                    <button
+                      onClick={openDataModal}
+                      className="w-full p-4 flex items-center gap-3.5 hover:bg-zinc-100 dark:hover:bg-vp-darkSurface text-left transition"
+                    >
                       <div className="w-10 h-10 rounded-xl bg-indigo-500 flex items-center justify-center text-white flex-shrink-0">
                         <Icon name="database" size={20} />
                       </div>
                       <div>
                         <div className="font-bold text-sm">Данные и память</div>
-                        <div className="text-xs text-vp-darkMuted">Облачная синхронизация Firebase</div>
+                        <div className="text-xs text-vp-darkMuted">Облачная синхронизация Firebase, кэш</div>
                       </div>
-                    </div>
-
-                    <div className="p-4 flex items-center gap-3.5">
-                      <div className="w-10 h-10 rounded-xl bg-cyan-500 flex items-center justify-center text-white flex-shrink-0">
-                        <Icon name="folder" size={20} />
-                      </div>
-                      <div>
-                        <div className="font-bold text-sm">Папки с чатами</div>
-                        <div className="text-xs text-vp-darkMuted">Все, Личные, Группы</div>
-                      </div>
-                    </div>
+                    </button>
                   </div>
 
-                  {/* Помощь */}
                   <div className="mx-4 my-3 bg-zinc-50 dark:bg-vp-darkCard rounded-2xl p-4">
                     <div className="text-xs font-bold text-vp-blue mb-3">Помощь</div>
-                    <div className="space-y-3 text-sm">
-                      <div className="flex items-center gap-3">
-                        <div className="w-9 h-9 rounded-xl bg-amber-500/80 flex items-center justify-center text-white">
-                          <Icon name="help" size={18} />
-                        </div>
-                        <span>Вопросы о Pulse</span>
+                    <button
+                      onClick={() => setSettingsModal("help")}
+                      className="w-full flex items-center gap-3 text-sm text-left hover:opacity-80 transition"
+                    >
+                      <div className="w-9 h-9 rounded-xl bg-amber-500/80 flex items-center justify-center text-white">
+                        <Icon name="help" size={18} />
                       </div>
-                    </div>
+                      <span className="font-semibold">Вопросы о Pulse</span>
+                      <span className="ml-auto text-vp-darkMuted"><Icon name="chevronRight" size={16} /></span>
+                    </button>
                   </div>
 
-                  {/* Выход */}
                   <div className="mx-4 my-4">
                     <button
                       onClick={() => auth.signOut()}
@@ -1899,15 +2708,15 @@
                       <Icon name="logout" size={18} /> Выйти из аккаунта
                     </button>
                     <div className="text-center text-[11px] text-vp-darkMuted mt-3">
-                      Pulse Web v2.0
+                      Pulse Web v2.1
                     </div>
                   </div>
                 </div>
               )}
 
-              {/* === ВКЛАДКА 4: ПРОФИЛЬ === */}
+              {/* ВКЛАДКА ПРОФИЛЬ */}
               {activeTab === "profile" && (
-                <div className="animate-pop">
+                <div className="anim-tab">
                   <div className="px-4 pt-4 pb-2 flex items-center justify-between">
                     <h1 className="text-2xl font-extrabold tracking-tight">Профиль</h1>
                     <button
@@ -1924,7 +2733,6 @@
                     </button>
                   </div>
 
-                  {/* Аватар и имя */}
                   <div className="flex flex-col items-center px-4 pt-2 pb-4">
                     <div className="relative">
                       <Avatar user={currentUser} size="2xl" />
@@ -1940,7 +2748,6 @@
                       {onlineCount} в сети
                     </div>
 
-                    {/* 3 кнопки как в vpGram */}
                     <div className="grid grid-cols-3 gap-2.5 w-full mt-5">
                       <label className="py-3 px-2 rounded-2xl bg-zinc-100 dark:bg-vp-darkCard hover:bg-zinc-200 dark:hover:bg-vp-darkSurface flex flex-col items-center justify-center gap-1.5 cursor-pointer transition">
                         <Icon name="camera" size={20} />
@@ -1970,7 +2777,6 @@
                     </div>
                   </div>
 
-                  {/* Информация */}
                   <div className="mx-4 my-3 p-4 rounded-2xl bg-zinc-50 dark:bg-vp-darkCard space-y-4">
                     <div>
                       <div className="text-sm font-medium">{currentUser.bio || "О себе не указано"}</div>
@@ -1980,13 +2786,8 @@
                       <div className="text-sm font-medium text-vp-lightBlue">@{currentUser.username}</div>
                       <div className="text-xs text-vp-darkMuted mt-0.5">Имя пользователя</div>
                     </div>
-                    <div>
-                      <div className="text-sm font-medium">@{currentUser.username}</div>
-                      <div className="text-xs text-vp-darkMuted mt-0.5">Логин для входа</div>
-                    </div>
                   </div>
 
-                  {/* Медиа */}
                   <div className="mx-4 my-3 p-4 rounded-2xl bg-zinc-50 dark:bg-vp-darkCard">
                     <div className="flex items-center gap-2 mb-3">
                       <span className="px-3 py-1 rounded-full bg-vp-blue/20 text-vp-lightBlue text-xs font-bold">
@@ -2015,12 +2816,12 @@
               )}
             </div>
 
-            {/* Нижняя плавающая панель навигации (как в vpGram) */}
+            {/* Нижняя навигация */}
             <nav className="absolute bottom-3 left-4 right-4 z-30 bg-zinc-100/95 dark:bg-vp-darkSurface/95 backdrop-blur-md border border-zinc-200 dark:border-vp-darkBorder rounded-full px-2 py-1.5 flex items-center justify-between shadow-xl">
               <button
                 onClick={() => setActiveTab("chats")}
-                className={`flex-1 flex flex-col items-center justify-center py-1.5 rounded-full relative transition ${
-                  activeTab === "chats" ? "text-vp-blue" : "text-zinc-500 dark:text-vp-darkMuted"
+                className={`flex-1 flex flex-col items-center justify-center py-1.5 rounded-full relative transition-all duration-200 ${
+                  activeTab === "chats" ? "text-vp-blue scale-105" : "text-zinc-500 dark:text-vp-darkMuted"
                 }`}
               >
                 <div className="relative">
@@ -2036,8 +2837,8 @@
 
               <button
                 onClick={() => setActiveTab("contacts")}
-                className={`flex-1 flex flex-col items-center justify-center py-1.5 rounded-full transition ${
-                  activeTab === "contacts" ? "text-vp-blue" : "text-zinc-500 dark:text-vp-darkMuted"
+                className={`flex-1 flex flex-col items-center justify-center py-1.5 rounded-full transition-all duration-200 ${
+                  activeTab === "contacts" ? "text-vp-blue scale-105" : "text-zinc-500 dark:text-vp-darkMuted"
                 }`}
               >
                 <Icon name="user" size={22} />
@@ -2046,8 +2847,8 @@
 
               <button
                 onClick={() => setActiveTab("settings")}
-                className={`flex-1 flex flex-col items-center justify-center py-1.5 rounded-full transition ${
-                  activeTab === "settings" ? "text-vp-blue" : "text-zinc-500 dark:text-vp-darkMuted"
+                className={`flex-1 flex flex-col items-center justify-center py-1.5 rounded-full transition-all duration-200 ${
+                  activeTab === "settings" ? "text-vp-blue scale-105" : "text-zinc-500 dark:text-vp-darkMuted"
                 }`}
               >
                 <Icon name="settings" size={22} />
@@ -2056,19 +2857,19 @@
 
               <button
                 onClick={() => setActiveTab("profile")}
-                className={`flex-1 flex flex-col items-center justify-center py-1 rounded-full transition ${
-                  activeTab === "profile" ? "text-vp-blue" : "text-zinc-500 dark:text-vp-darkMuted"
+                className={`flex-1 flex flex-col items-center justify-center py-1 rounded-full transition-all duration-200 ${
+                  activeTab === "profile" ? "text-vp-blue scale-105" : "text-zinc-500 dark:text-vp-darkMuted"
                 }`}
               >
-                <Avatar user={currentUser} size="xs" className="!w-6 !h-6" />
+                <Avatar user={currentUser} size="xs" />
                 <span className="text-[11px] font-semibold mt-0.5">Профиль</span>
               </button>
             </nav>
 
-            {/* Модалка: Новое сообщение / Создать группу */}
+            {/* Модалка: Новое сообщение / Группа */}
             {showNewChat && (
               <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
-                <div className="w-full max-w-md bg-white dark:bg-vp-darkSurface rounded-2xl shadow-xl overflow-hidden flex flex-col max-h-[85dvh] animate-pop border border-zinc-200 dark:border-vp-darkBorder">
+                <div className="w-full max-w-md bg-white dark:bg-vp-darkSurface rounded-2xl shadow-xl overflow-hidden flex flex-col max-h-[85dvh] anim-modal border border-zinc-200 dark:border-vp-darkBorder">
                   <div className="p-4 border-b border-zinc-100 dark:border-vp-darkBorder flex items-center justify-between">
                     <div className="font-bold text-lg">Новое сообщение</div>
                     <button onClick={() => setShowNewChat(false)} className="text-zinc-400 p-1">
@@ -2143,7 +2944,7 @@
                             <div className="flex-1 min-w-0">
                               <div className="text-sm font-semibold truncate">{u.nick}</div>
                               <div className="text-xs text-vp-darkMuted truncate">
-                                {u.online ? "в сети" : `был(а) ${formatTime(u.lastSeen || Date.now())}`}
+                                {isUserOnline(u) ? "в сети" : `был(а) ${formatTime(u.lastSeen || Date.now())}`}
                               </div>
                             </div>
                             {newChatTab === "group" && (
@@ -2178,7 +2979,7 @@
             {/* Модалка: Редактирование профиля */}
             {showEditProfile && (
               <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
-                <div className="w-full max-w-md bg-white dark:bg-vp-darkSurface rounded-2xl shadow-xl p-5 animate-pop border border-zinc-200 dark:border-vp-darkBorder max-h-[90dvh] overflow-y-auto">
+                <div className="w-full max-w-md bg-white dark:bg-vp-darkSurface rounded-2xl shadow-xl p-5 anim-modal border border-zinc-200 dark:border-vp-darkBorder max-h-[90dvh] overflow-y-auto">
                   <div className="flex items-center justify-between mb-4">
                     <h3 className="font-bold text-lg">Изменить профиль</h3>
                     <button onClick={() => setShowEditProfile(false)} className="text-zinc-400 p-1">
@@ -2203,7 +3004,7 @@
                           value={profileUsername}
                           onChange={(e) => setProfileUsername(cleanUsernameFn(e.target.value))}
                           maxLength={24}
-                          className="w-full pl-7 pr-3 py-2.5 rounded-xl bg-zinc-100 dark:bg-vp-darkCard text-sm outline-none focus:border-vp-blue"
+                          className="w-full pl-7 pr-3 py-2.5 rounded-xl bg-zinc-100 dark:bg-vp-darkCard text-sm outline-none"
                         />
                       </div>
                     </div>
@@ -2254,6 +3055,199 @@
                       className="flex-1 py-2.5 rounded-xl bg-vp-blue text-white text-sm font-semibold disabled:opacity-60"
                     >
                       {profileSaving ? "Сохранение..." : "Сохранить"}
+                    </button>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* Модалка настроек: Конфиденциальность */}
+            {settingsModal === "privacy" && (
+              <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
+                <div className="w-full max-w-md bg-white dark:bg-vp-darkSurface rounded-2xl shadow-xl p-5 anim-modal border border-zinc-200 dark:border-vp-darkBorder">
+                  <div className="flex items-center justify-between mb-4">
+                    <h3 className="font-bold text-lg">Конфиденциальность</h3>
+                    <button onClick={() => setSettingsModal(null)} className="text-zinc-400 p-1">
+                      <Icon name="x" size={20} />
+                    </button>
+                  </div>
+
+                  <div className="space-y-3">
+                    <label className="flex items-center justify-between p-3 rounded-xl bg-zinc-50 dark:bg-vp-darkCard cursor-pointer">
+                      <div>
+                        <div className="text-sm font-semibold">Скрывать время захода</div>
+                        <div className="text-xs text-vp-darkMuted">Другие увидят «был(а) недавно»</div>
+                      </div>
+                      <input
+                        type="checkbox"
+                        checked={privacyHideLastSeen}
+                        onChange={(e) => setPrivacyHideLastSeen(e.target.checked)}
+                        className="w-5 h-5 accent-vp-blue"
+                      />
+                    </label>
+
+                    <label className="flex items-center justify-between p-3 rounded-xl bg-zinc-50 dark:bg-vp-darkCard cursor-pointer">
+                      <div>
+                        <div className="text-sm font-semibold">Скрывать статус «онлайн»</div>
+                        <div className="text-xs text-vp-darkMuted">Не показывать зелёный индикатор другим</div>
+                      </div>
+                      <input
+                        type="checkbox"
+                        checked={privacyHideOnline}
+                        onChange={(e) => setPrivacyHideOnline(e.target.checked)}
+                        className="w-5 h-5 accent-vp-blue"
+                      />
+                    </label>
+                  </div>
+
+                  <div className="flex justify-end gap-2 mt-5">
+                    <button
+                      onClick={() => setSettingsModal(null)}
+                      className="px-4 py-2.5 rounded-xl bg-zinc-100 dark:bg-vp-darkCard text-sm font-semibold"
+                    >
+                      Закрыть
+                    </button>
+                    <button
+                      onClick={savePrivacySettings}
+                      className="px-5 py-2.5 rounded-xl bg-vp-blue text-white text-sm font-semibold"
+                    >
+                      Сохранить
+                    </button>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* Модалка настроек: Данные и память */}
+            {settingsModal === "data" && (
+              <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
+                <div className="w-full max-w-md bg-white dark:bg-vp-darkSurface rounded-2xl shadow-xl p-5 anim-modal border border-zinc-200 dark:border-vp-border">
+                  <div className="flex items-center justify-between mb-4">
+                    <h3 className="font-bold text-lg">Данные и память</h3>
+                    <button onClick={() => setSettingsModal(null)} className="text-zinc-400 p-1">
+                      <Icon name="x" size={20} />
+                    </button>
+                  </div>
+
+                  <div className="space-y-3 text-sm">
+                    <div className="p-3 rounded-xl bg-zinc-50 dark:bg-vp-darkCard">
+                      <div className="text-xs text-vp-darkMuted">Облачная база</div>
+                      <div className="font-semibold mt-0.5">Firebase Realtime Database</div>
+                      <div className="text-xs text-vp-darkMuted">Синхронизация сообщений в реальном времени</div>
+                    </div>
+
+                    <div className="p-3 rounded-xl bg-zinc-50 dark:bg-vp-darkCard">
+                      <div className="text-xs text-vp-darkMuted">Локальный кэш браузера</div>
+                      <div className="font-semibold mt-0.5">
+                        {storageEstimate?.usage != null
+                          ? `${(storageEstimate.usage / (1024 * 1024)).toFixed(2)} МБ`
+                          : "Недоступно в этом браузере"}
+                      </div>
+                    </div>
+
+                    <button
+                      onClick={clearLocalCache}
+                      className="w-full py-2.5 rounded-xl bg-red-50 dark:bg-red-950/40 text-red-600 dark:text-red-400 font-semibold text-sm"
+                    >
+                      Очистить локальный кэш
+                    </button>
+                  </div>
+
+                  <div className="flex justify-end mt-4">
+                    <button
+                      onClick={() => setSettingsModal(null)}
+                      className="px-4 py-2.5 rounded-xl bg-zinc-100 dark:bg-vp-darkCard text-sm font-semibold"
+                    >
+                      Закрыть
+                    </button>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* Модалка настроек: Вопросы о Pulse */}
+            {settingsModal === "help" && (
+              <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
+                <div className="w-full max-w-md max-h-[85dvh] overflow-y-auto bg-white dark:bg-vp-darkSurface rounded-2xl shadow-xl p-5 anim-modal border border-zinc-200 dark:border-vp-darkBorder">
+                  <div className="flex items-center justify-between mb-4">
+                    <h3 className="font-bold text-lg">Вопросы о Pulse</h3>
+                    <button onClick={() => setSettingsModal(null)} className="text-zinc-400 p-1">
+                      <Icon name="x" size={20} />
+                    </button>
+                  </div>
+
+                  <div className="space-y-3 text-sm">
+                    <div className="p-3 rounded-xl bg-zinc-50 dark:bg-vp-darkCard">
+                      <div className="font-semibold">Как изменить @username?</div>
+                      <div className="text-xs text-vp-darkMuted mt-1">
+                        Откройте «Настройки → Аккаунт» или «Профиль → Изменить». Если юзернейм занят, появится предупреждение.
+                      </div>
+                    </div>
+                    <div className="p-3 rounded-xl bg-zinc-50 dark:bg-vp-darkCard">
+                      <div className="font-semibold">Как отправить голосовое или кружок?</div>
+                      <div className="text-xs text-vp-darkMuted mt-1">
+                        В поле чата нажмите на иконку микрофона для голосового или на иконку камеры для видеокружка (до 60 секунд).
+                      </div>
+                    </div>
+                    <div className="p-3 rounded-xl bg-zinc-50 dark:bg-vp-darkCard">
+                      <div className="font-semibold">Как добавить свои стикеры и GIF?</div>
+                      <div className="text-xs text-vp-darkMuted mt-1">
+                        Нажмите на иконку стикеров в чате, затем «+ Добавить». Можно вставить ссылку или загрузить файл с устройства.
+                      </div>
+                    </div>
+                    <div className="p-3 rounded-xl bg-zinc-50 dark:bg-vp-darkCard">
+                      <div className="font-semibold">Редактирование и удаление</div>
+                      <div className="text-xs text-vp-darkMuted mt-1">
+                        Нажмите на «...» рядом с сообщением: там доступны ответ, реакции, закрепление, редактирование и удаление.
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="flex justify-end mt-4">
+                    <button
+                      onClick={() => setSettingsModal(null)}
+                      className="px-4 py-2.5 rounded-xl bg-vp-blue text-white text-sm font-semibold"
+                    >
+                      Понятно
+                    </button>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* Модалка настроек: Уведомления */}
+            {settingsModal === "notifications" && (
+              <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
+                <div className="w-full max-w-md bg-white dark:bg-vp-darkSurface rounded-2xl shadow-xl p-5 anim-modal border border-zinc-200 dark:border-vp-darkBorder">
+                  <div className="flex items-center justify-between mb-4">
+                    <h3 className="font-bold text-lg">Уведомления</h3>
+                    <button onClick={() => setSettingsModal(null)} className="text-zinc-400 p-1">
+                      <Icon name="x" size={20} />
+                    </button>
+                  </div>
+                  <div className="text-sm space-y-2">
+                    <div className="p-3 rounded-xl bg-zinc-50 dark:bg-vp-darkCard">
+                      Статус разрешения:{" "}
+                      <strong>
+                        {typeof Notification === "undefined"
+                          ? "не поддерживается"
+                          : Notification.permission === "granted"
+                          ? "разрешены"
+                          : Notification.permission === "denied"
+                          ? "запрещены"
+                          : "не запрошены"}
+                      </strong>
+                    </div>
+                    <div className="text-xs text-vp-darkMuted">
+                      Всплывающие уведомления внутри Pulse работают всегда. Браузерные push-уведомления требуют разрешения.
+                    </div>
+                  </div>
+                  <div className="flex justify-end gap-2 mt-4">
+                    <button onClick={() => setSettingsModal(null)} className="px-4 py-2.5 rounded-xl bg-zinc-100 dark:bg-vp-darkCard text-sm font-semibold">
+                      Закрыть
+                    </button>
+                    <button onClick={enableNotifications} className="px-4 py-2.5 rounded-xl bg-vp-blue text-white text-sm font-semibold">
+                      Разрешить
                     </button>
                   </div>
                 </div>
